@@ -4,53 +4,7 @@ api-version: ${MINECRAFT_VERSION}
 main: ru.joutak.sg.SGPlugin
 website: ${WEBSITE}
 depend: []
-softdepend: ['PlaceholderAPI']
+softdepend:
+  - PlaceholderAPI
 libraries:
-  - 'org.jetbrains.kotlin:kotlin-stdlib:${KOTLIN_VERSION}'
-
-commands:
-  ready:
-    description: Встать в очередь/выйти из очереди на Survival Games
-    usage: /ready
-
-  sgaddspawn:
-    description: Добавление спавна
-    permission: sg.admin
-    usage: /sgaddspawn <name> <x> <y> <z> <pitch> <yaw>
-
-  sgremovespawn:
-    description: Удаление спавна
-    permission: sg.admin
-    usage: /sgremovespawn <name>
-
-  sgspawnlist:
-    description: Список всех спавнов
-    permission: sg.admin
-    usage: /sgspawnlist
-
-  sgconfig:
-    description: Чтение и изменение значений конфига
-    permission: sg.admin
-    usage: |
-      /sgconfig <key>
-      /sgconfig <key> <value>
-
-  sgspectate:
-    description: Наблюдение за играми
-    permission: sg.spectator
-    usage: |
-      /sgspectate <name>
-      /sgspectate
-
-permissions:
-  sg.admin:
-    default: op
-    children:
-      sg.spectator: true
-      mv.bypass.gamemode.*: true
-
-  sg.spectator:
-    default: false
-    children:
-      mv.bypass.gamemode.*: true
-      minecraft.command.spectate: true
+  - org.jetbrains.kotlin:kotlin-stdlib:${KOTLIN_VERSION}
