@@ -6,6 +6,9 @@ import java.io.File
 
 object SGConfig {
 
+    var lobbyWorldName: String = "lobby"
+        private set
+
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
 
@@ -14,5 +17,7 @@ object SGConfig {
         }
 
         val config = YamlConfiguration.loadConfiguration(file)
+
+        lobbyWorldName = config.getString("default.lobbyWorldName") ?: "lobby"
     }
 }
