@@ -1,8 +1,12 @@
-name: '$pluginName'
-version: '$version'
-main: ru.joutak.sg.SurvivalGamesPlugin
-api-version: '1.21.4'
-depend: [ 'Multiverse-Core', 'KotlinPlugins' ]
+name: ${NAME}
+version: ${VERSION}
+api-version: ${MINECRAFT_VERSION}
+main: ru.joutak.sg.SGPlugin
+website: ${WEBSITE}
+depend: []
+softdepend: ['PlaceholderAPI']
+libraries:
+  - 'org.jetbrains.kotlin:kotlin-stdlib:${KOTLIN_VERSION}'
 
 commands:
   ready:
