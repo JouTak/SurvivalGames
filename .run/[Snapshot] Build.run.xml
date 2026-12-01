@@ -3,8 +3,7 @@
     <ExternalSystemSettings>
       <option name="env">
         <map>
-          <entry key="SERVER_PATH" value="D:\ITMO\itmocraft\Servers\1.21.4" />
-          <entry key="TESTING" value="1" />
+          <entry key="TEST_PLUGIN_BUILD" value="1" />
         </map>
       </option>
       <option name="executionName" />
@@ -23,8 +22,11 @@
     </ExternalSystemSettings>
     <ExternalSystemDebugServerProcess>true</ExternalSystemDebugServerProcess>
     <ExternalSystemReattachDebugProcess>true</ExternalSystemReattachDebugProcess>
+    <ExternalSystemDebugDisabled>false</ExternalSystemDebugDisabled>
     <DebugAllEnabled>false</DebugAllEnabled>
     <RunAsTest>false</RunAsTest>
+    <GradleProfilingDisabled>false</GradleProfilingDisabled>
+    <GradleCoverageDisabled>false</GradleCoverageDisabled>
     <method v="2" />
   </configuration>
 </component>
