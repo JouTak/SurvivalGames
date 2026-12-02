@@ -1,6 +1,10 @@
 package ru.joutak.sg.game
 
 import org.bukkit.entity.Player
+import ru.joutak.minigames.domain.GameInstanceConfig
+import ru.joutak.minigames.domain.MatchmakingMode
+import ru.joutak.minigames.managers.MatchmakingManager
+import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.world.WorldManager
 
 object GameManager {
@@ -11,6 +15,20 @@ object GameManager {
 
     fun handleQuit(player: Player) {
         sendToLobby(player)
+    }
+
+    fun load() {
+        MatchmakingManager.loadInstances(
+            listOf(
+                GameInstanceConfig(
+                    "default",
+                    SGConfig.maxPlayers,
+                    1,
+                    meta = mapOf("matchmaking_mode" to "SOLO"),
+                    matchmakingMode = MatchmakingMode.SOLO
+                )
+            )
+        )
     }
 
     fun sendToLobby(player: Player) {

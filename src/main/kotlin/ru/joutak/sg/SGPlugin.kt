@@ -3,6 +3,8 @@ package ru.joutak.sg
 import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
 import ru.joutak.minigames.MiniGamesCore
+import ru.joutak.sg.config.SGConfig
+import ru.joutak.sg.game.GameManager
 import ru.joutak.sg.listener.PlayerSessionListener
 
 class SGPlugin : JavaPlugin() {
@@ -13,9 +15,13 @@ class SGPlugin : JavaPlugin() {
     override fun onEnable() {
         instance = this
 
+        SGConfig.load()
+
         registerEvents()
 
         MiniGamesCore.initialize(instance)
+
+        GameManager.load()
 
         instance.logger.info("Плагин ${instance.pluginMeta.name} версии ${instance.pluginMeta.version} включён!")
     }

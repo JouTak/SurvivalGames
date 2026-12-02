@@ -1,2 +1,3 @@
 default:
+  maxPlayers: 4
   lobbyWorldName: lobby
