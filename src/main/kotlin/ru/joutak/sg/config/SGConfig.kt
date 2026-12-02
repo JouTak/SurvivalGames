@@ -12,6 +12,9 @@ object SGConfig {
     var maxPlayers: Int = 4
         private set
 
+    var templateWorldName: String = "template"
+        private set
+
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
 
@@ -24,5 +27,7 @@ object SGConfig {
         maxPlayers = config.getInt("default.maxPlayers", 4)
 
         lobbyWorldName = config.getString("default.lobbyWorldName") ?: "lobby"
+
+        templateWorldName = config.getString("default.templateWorldName") ?: "template"
     }
 }

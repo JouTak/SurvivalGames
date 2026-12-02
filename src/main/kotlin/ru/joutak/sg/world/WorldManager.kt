@@ -35,4 +35,24 @@ object WorldManager {
 
         return world
     }
+
+    fun isAvailable(): Boolean {
+        val file = Bukkit.getServer().levelDirectory
+            .resolve("dimensions")
+            .resolve("minecraft")
+            .resolve(SGConfig.templateWorldName)
+            .toFile()
+
+        if (!file.exists()) return false
+
+        val world = Bukkit.createWorld(WorldCreator(SGConfig.templateWorldName))
+
+        if (world != null) {
+            Bukkit.unloadWorld(world, false)
+
+            return true
+        }
+
+        return false
+    }
 }
