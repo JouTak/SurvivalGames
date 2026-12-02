@@ -1,7 +1,9 @@
 package ru.joutak.sg
 
+import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
 import ru.joutak.minigames.MiniGamesCore
+import ru.joutak.sg.listener.PlayerSessionListener
 
 class SGPlugin : JavaPlugin() {
     companion object {
@@ -11,9 +13,15 @@ class SGPlugin : JavaPlugin() {
     override fun onEnable() {
         instance = this
 
+        registerEvents()
+
         MiniGamesCore.initialize(instance)
 
         instance.logger.info("Плагин ${instance.pluginMeta.name} версии ${instance.pluginMeta.version} включён!")
+    }
+
+    fun registerEvents() {
+        Bukkit.getPluginManager().registerEvents(PlayerSessionListener(), instance)
     }
 
     override fun onDisable() {
