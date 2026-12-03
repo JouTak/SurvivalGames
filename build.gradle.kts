@@ -23,7 +23,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:26.2.build.99-stable")
     compileOnly("org.mvplugins.multiverse.core:multiverse-core:5.7.0")
     implementation(kotlin("stdlib"))
 }
