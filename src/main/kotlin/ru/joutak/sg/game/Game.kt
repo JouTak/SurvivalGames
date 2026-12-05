@@ -27,9 +27,13 @@ class Game(val participants: MutableList<UUID>) {
     fun start() {
         startedAtMs = System.currentTimeMillis()
 
-        tasks.add(taskEnablePVP().runTaskLater(SGPlugin.instance, 15 * 20L))
+        registerTasks()
 
         SGPlugin.instance.logger.info("Начата игра $this!")
+    }
+
+    fun registerTasks() {
+        tasks.add(taskEnablePVP().runTaskLater(SGPlugin.instance, 15 * 20L))
     }
 
     fun taskEnablePVP() = object : BukkitRunnable() {
