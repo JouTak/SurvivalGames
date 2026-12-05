@@ -94,7 +94,7 @@ object GameManager {
     fun finish(game: Game) {
         games.remove(game)
 
-        for (uuid in game.participants) {
+        for (uuid in game.participants.toList()) {
             gameByPlayer.remove(uuid)
 
             val player = Bukkit.getPlayer(uuid) ?: continue
