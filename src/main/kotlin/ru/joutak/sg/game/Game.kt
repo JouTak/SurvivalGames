@@ -94,6 +94,22 @@ class Game(val participants: MutableList<UUID>) {
 
                 player.playSound(player.location, Sound.BLOCK_BEACON_ACTIVATE, 0.75f, 1.0f)
             }
+
+            tasks.add(taskStartBorder().runTaskLater(SGPlugin.instance, 30 * 20L))
+        }
+    }
+
+    fun taskStartBorder() = object : BukkitRunnable() {
+        override fun run() {
+            for (uuid in participants) {
+                val player = Bukkit.getPlayer(uuid) ?: continue
+
+                player.sendMessage(Component.text("Границы начинают сужаться!", NamedTextColor.YELLOW))
+
+                player.playSound(player.location, Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 1.0f)
+            }
+
+            Bukkit.getWorld(worldName)!!.worldBorder.changeSize(128.0, 30 * 20L)
         }
     }
 
