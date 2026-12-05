@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.kotlinJvm)
     alias(libs.plugins.shadow)
     alias(libs.plugins.paperweight)
+    alias(libs.plugins.kotlinSerialization)
 }
 
 repositories {
@@ -31,6 +32,7 @@ dependencies {
 
     implementation(libs.minigamesapi)
     implementation(libs.mariadb)
+    implementation(libs.kotlinx.serialization.json)
 }
 
 kotlin {

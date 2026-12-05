@@ -1,10 +1,18 @@
 package ru.joutak.sg.config
 
+import kotlinx.serialization.json.Json
 import org.bukkit.configuration.file.YamlConfiguration
 import ru.joutak.sg.SGPlugin
+import ru.joutak.sg.world.SpawnPoint
 import java.io.File
 
 object SGConfig {
+
+    val json = Json {
+        prettyPrint = true
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+    }
 
     var lobbyWorldName: String = "lobby"
         private set
@@ -14,6 +22,8 @@ object SGConfig {
 
     var templateWorldName: String = "template"
         private set
+
+    val spawns = mutableListOf<SpawnPoint>()
 
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
@@ -29,5 +39,19 @@ object SGConfig {
         lobbyWorldName = config.getString("default.lobbyWorldName") ?: "lobby"
 
         templateWorldName = config.getString("default.templateWorldName") ?: "template"
+
+        loadSpawns()
+    }
+
+    fun loadSpawns() {
+        val file = File(SGPlugin.instance.dataFolder, "spawns.json")
+
+        if (!file.exists()) {
+            SGPlugin.instance.saveResource("spawns.json", true)
+        }
+
+        val data = json.decodeFromString<List<SpawnPoint>>(file.readText())
+
+        spawns.addAll(data)
     }
 }
