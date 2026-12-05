@@ -2,6 +2,7 @@ package ru.joutak.sg.world
 
 import org.bukkit.Bukkit
 import org.bukkit.GameRules
+import org.bukkit.Location
 import org.bukkit.World
 import org.bukkit.WorldCreator
 import ru.joutak.sg.config.SGConfig
@@ -84,13 +85,21 @@ object WorldManager {
 
         copy(source, target)
 
-        val world = Bukkit.createWorld(WorldCreator(worldName))!!
+        val world = WorldCreator(worldName)
+            .forcedSpawnPosition(Location(null, 0.0, 0.0, 0.0), 0f, 0f)
+            .createWorld()!!
 
         world.setGameRule(GameRules.PVP, false)
         world.setGameRule(GameRules.LOCATOR_BAR, false)
         world.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false)
         world.setGameRule(GameRules.ADVANCE_TIME, false)
         world.setGameRule(GameRules.ADVANCE_WEATHER, false)
+
+        val border = world.worldBorder
+
+        border.center.set(SGConfig.borderCenter.x, SGConfig.borderCenter.y, SGConfig.borderCenter.z)
+
+        border.changeSize(SGConfig.borderMaxSize, 0L)
 
         worldNameByGame[game] = worldName
 

@@ -2,3 +2,16 @@ default:
   maxPlayers: 4
   lobbyWorldName: lobby
   templateWorldName: template
+
+timings:
+  before_pvp: 30
+  between_pvp_and_border: 30
+  border_shrink: 30
+
+border:
+  center:
+    x: 0.0
+    y: 0.0
+    z: 0.0
+  min_size: 128.0
+  max_size: 512.0

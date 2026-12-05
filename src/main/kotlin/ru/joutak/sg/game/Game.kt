@@ -69,7 +69,7 @@ class Game(val participants: MutableList<UUID>) {
     }
 
     fun registerTasks() {
-        tasks.add(taskEnablePVP().runTaskLater(SGPlugin.instance, 15 * 20L))
+        tasks.add(taskEnablePVP().runTaskLater(SGPlugin.instance, SGConfig.timeBeforePVP * 20L))
     }
 
     fun taskEnablePVP() = object : BukkitRunnable() {
@@ -95,7 +95,7 @@ class Game(val participants: MutableList<UUID>) {
                 player.playSound(player.location, Sound.BLOCK_BEACON_ACTIVATE, 0.75f, 1.0f)
             }
 
-            tasks.add(taskStartBorder().runTaskLater(SGPlugin.instance, 30 * 20L))
+            tasks.add(taskStartBorder().runTaskLater(SGPlugin.instance, SGConfig.timeBetweenPVPandaBorder * 20L))
         }
     }
 
@@ -109,7 +109,7 @@ class Game(val participants: MutableList<UUID>) {
                 player.playSound(player.location, Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 1.0f)
             }
 
-            Bukkit.getWorld(worldName)!!.worldBorder.changeSize(128.0, 30 * 20L)
+            Bukkit.getWorld(worldName)!!.worldBorder.changeSize(SGConfig.borderMinSize, SGConfig.borderShrinkTime * 20L)
         }
     }
 

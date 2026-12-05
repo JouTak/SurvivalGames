@@ -25,6 +25,25 @@ object SGConfig {
         private set
 
     var spawns = mutableMapOf<String, SpawnPoint>()
+        private set
+
+    var timeBeforePVP = 30
+        private set
+
+    var timeBetweenPVPandaBorder = 30
+        private set
+
+    var borderShrinkTime = 30
+        private set
+
+    var borderCenter = SpawnPoint(0.0, 0.0, 0.0)
+        private set
+
+    var borderMaxSize = 512.0
+        private set
+
+    var borderMinSize = 128.0
+        private set
 
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
@@ -40,6 +59,22 @@ object SGConfig {
         lobbyWorldName = config.getString("default.lobbyWorldName") ?: "lobby"
 
         templateWorldName = config.getString("default.templateWorldName") ?: "template"
+
+        timeBeforePVP = config.getInt("timings.before_pvp", 30)
+
+        timeBetweenPVPandaBorder = config.getInt("timings.between_pvp_and_border", 30)
+
+        borderShrinkTime = config.getInt("timings.border_shrink", 30)
+
+        borderCenter = SpawnPoint(
+            config.getDouble("border.center.x", 0.0),
+            config.getDouble("border.center.y", 0.0),
+            config.getDouble("border.center.z", 0.0)
+        )
+
+        borderMinSize = config.getDouble("border.min_size", 128.0)
+
+        borderMaxSize = config.getDouble("border.max_size", 512.0)
 
         loadSpawns()
     }
