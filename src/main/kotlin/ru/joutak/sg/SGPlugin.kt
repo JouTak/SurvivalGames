@@ -3,6 +3,7 @@ package ru.joutak.sg
 import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
 import ru.joutak.minigames.MiniGamesCore
+import ru.joutak.minigames.managers.MatchmakingManager
 import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.game.GameManager
 import ru.joutak.sg.listener.PlayerSessionListener
@@ -22,6 +23,14 @@ class SGPlugin : JavaPlugin() {
         MiniGamesCore.initialize(instance)
 
         GameManager.load()
+
+        Bukkit.getScheduler().runTaskTimer(instance, Runnable {
+            val gInstance = MatchmakingManager.pollReady()
+
+            if (gInstance != null) {
+                GameManager.createGame(gInstance)
+            }
+        }, 20L, 20L)
 
         instance.logger.info("Плагин ${instance.pluginMeta.name} версии ${instance.pluginMeta.version} включён!")
     }

@@ -1,9 +1,15 @@
 package ru.joutak.sg.game
 
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
+import org.bukkit.Bukkit
 import org.bukkit.entity.Player
+import ru.joutak.minigames.command.ready.ReadyCommand
+import ru.joutak.minigames.domain.GameInstance
 import ru.joutak.minigames.domain.GameInstanceConfig
 import ru.joutak.minigames.domain.MatchmakingMode
 import ru.joutak.minigames.managers.MatchmakingManager
+import ru.joutak.sg.SGPlugin
 import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.world.WorldManager
 
@@ -29,6 +35,32 @@ object GameManager {
                 )
             )
         )
+    }
+
+    fun createGame(gInstance: GameInstance) {
+        val everyone = gInstance.teams.flatten()
+
+        if (!WorldManager.isAvailable()) {
+            SGPlugin.instance.logger.severe("Template world is not available! Game won't start...")
+
+            everyone.forEach { retry(it) }
+
+            return
+        }
+
+        gInstance.teams.forEach { it.clear() }
+    }
+
+    fun retry(player: Player) {
+        MatchmakingManager.removePlayer(player)
+
+        player.sendMessage(Component.text("Не удалось создать игру. Повторяем попытку...", NamedTextColor.RED))
+
+        Bukkit.getScheduler().runTask(SGPlugin.instance, Runnable {
+            if (player.isOnline) {
+                ReadyCommand.performReady(player)
+            }
+        })
     }
 
     fun sendToLobby(player: Player) {
