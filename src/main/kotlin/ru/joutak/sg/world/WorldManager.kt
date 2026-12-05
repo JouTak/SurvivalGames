@@ -5,8 +5,21 @@ import org.bukkit.GameRules
 import org.bukkit.World
 import org.bukkit.WorldCreator
 import ru.joutak.sg.config.SGConfig
+import ru.joutak.sg.game.Game
+import java.nio.file.FileVisitResult
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.BasicFileAttributes
 
 object WorldManager {
+
+    var count = 0L
+
+    val worldNameByGame = mutableMapOf<Game, String>()
+
+    val excluded = setOf("data", "poi")
 
     fun getLobbyWorld(): World {
         val file = Bukkit.getServer().levelDirectory
@@ -54,5 +67,64 @@ object WorldManager {
         }
 
         return false
+    }
+
+    fun generate(game: Game) {
+        val worldName = "${SGConfig.templateWorldName}_${count++}"
+
+        val source = Bukkit.getServer().levelDirectory
+            .resolve("dimensions")
+            .resolve("minecraft")
+            .resolve(SGConfig.templateWorldName)
+
+        val target = Bukkit.getServer().levelDirectory
+            .resolve("dimensions")
+            .resolve("minecraft")
+            .resolve(worldName)
+
+        copy(source, target)
+
+        Bukkit.createWorld(WorldCreator(worldName))
+
+        worldNameByGame[game] = worldName
+
+        game.worldName = worldName
+
+        game.start()
+    }
+
+    fun copy(source: Path, target: Path) {
+        Files.walkFileTree(source, object : SimpleFileVisitor<Path>() {
+            override fun preVisitDirectory(
+                dir: Path,
+                attrs: BasicFileAttributes
+            ): FileVisitResult {
+                val relative = source.relativize(dir)
+
+                if (relative.toString() in excluded) {
+                    return FileVisitResult.SKIP_SUBTREE
+                }
+
+                Files.createDirectories(target.resolve(relative))
+                return FileVisitResult.CONTINUE
+            }
+
+            override fun visitFile(
+                file: Path,
+                attrs: BasicFileAttributes
+            ): FileVisitResult {
+                val relative = source.relativize(file)
+
+                if (relative.toString() !in excluded) {
+                    Files.copy(
+                        file,
+                        target.resolve(relative),
+                        StandardCopyOption.REPLACE_EXISTING
+                    )
+                }
+
+                return FileVisitResult.CONTINUE
+            }
+        })
     }
 }

@@ -12,8 +12,13 @@ import ru.joutak.minigames.managers.MatchmakingManager
 import ru.joutak.sg.SGPlugin
 import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.world.WorldManager
+import java.util.UUID
 
 object GameManager {
+
+    val games = mutableSetOf<Game>()
+
+    val gameByPlayer = mutableMapOf<UUID, Game>()
 
     fun handleJoin(player: Player) {
         sendToLobby(player)
@@ -21,6 +26,8 @@ object GameManager {
 
     fun handleQuit(player: Player) {
         sendToLobby(player)
+
+        gameByPlayer.remove(player.uniqueId)
     }
 
     fun load() {
@@ -49,6 +56,16 @@ object GameManager {
         }
 
         gInstance.teams.forEach { it.clear() }
+
+        val participants = gInstance.getActivePlayerIds().toMutableList()
+
+        val game = Game(participants)
+
+        games.add(game)
+
+        participants.forEach { gameByPlayer[it] = game }
+
+        WorldManager.generate(game)
     }
 
     fun retry(player: Player) {
