@@ -6,11 +6,14 @@ import net.kyori.adventure.title.Title
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.GameRules
+import org.bukkit.Location
 import org.bukkit.Sound
 import org.bukkit.entity.Player
 import org.bukkit.scheduler.BukkitRunnable
 import org.bukkit.scheduler.BukkitTask
 import ru.joutak.sg.SGPlugin
+import ru.joutak.sg.config.SGConfig
+import ru.joutak.sg.world.SpawnPoint
 import java.util.UUID
 
 class Game(val participants: MutableList<UUID>) {
@@ -30,11 +33,7 @@ class Game(val participants: MutableList<UUID>) {
 
         registerTasks()
 
-        for (uuid in participants) {
-            val player = Bukkit.getPlayer(uuid) ?: continue
-
-            resetStats(player)
-        }
+        spawnPlayers()
 
         SGPlugin.instance.logger.info("Начата игра $this!")
     }
@@ -49,6 +48,24 @@ class Game(val participants: MutableList<UUID>) {
         player.gameMode = GameMode.SURVIVAL
 
         player.inventory.clear()
+    }
+
+    fun spawnPlayers() {
+        val spawns = SGConfig.spawns.values.toSet()
+
+        val usedSpawns = mutableSetOf<SpawnPoint>()
+
+        for (uuid in participants) {
+            val player = Bukkit.getPlayer(uuid) ?: continue
+
+            resetStats(player)
+
+            if (usedSpawns.size == spawns.size) usedSpawns.clear()
+
+            val spawn = (spawns - usedSpawns).random()
+
+            player.teleport(Location(Bukkit.getWorld(worldName), spawn.x, spawn.y, spawn.z, spawn.yaw, spawn.pitch))
+        }
     }
 
     fun registerTasks() {
