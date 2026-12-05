@@ -1,5 +1,6 @@
 package ru.joutak.sg.game
 
+import ru.joutak.sg.SGPlugin
 import java.util.UUID
 
 class Game(val participants: MutableList<UUID>) {
@@ -14,5 +15,11 @@ class Game(val participants: MutableList<UUID>) {
 
     fun start() {
         startedAtMs = System.currentTimeMillis()
+
+        SGPlugin.instance.logger.info("Начата игра $this!")
+    }
+
+    fun finish() {
+        GameManager.finish(this)
     }
 }

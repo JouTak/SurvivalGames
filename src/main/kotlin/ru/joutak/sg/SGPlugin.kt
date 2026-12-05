@@ -40,6 +40,6 @@ class SGPlugin : JavaPlugin() {
     }
 
     override fun onDisable() {
-
+        GameManager.shutdown()
     }
 }

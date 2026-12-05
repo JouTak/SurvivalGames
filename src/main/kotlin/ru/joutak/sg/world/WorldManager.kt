@@ -93,6 +93,20 @@ object WorldManager {
         game.start()
     }
 
+    fun delete(game: Game) {
+        val worldName = worldNameByGame.remove(game) ?: return
+
+        Bukkit.unloadWorld(worldName, false)
+
+        val target = Bukkit.getServer().levelDirectory
+            .resolve("dimensions")
+            .resolve("minecraft")
+            .resolve(worldName)
+            .toFile()
+
+        target.deleteRecursively()
+    }
+
     fun copy(source: Path, target: Path) {
         Files.walkFileTree(source, object : SimpleFileVisitor<Path>() {
             override fun preVisitDirectory(

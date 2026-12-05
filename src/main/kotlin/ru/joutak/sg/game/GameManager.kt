@@ -20,6 +20,8 @@ object GameManager {
 
     val gameByPlayer = mutableMapOf<UUID, Game>()
 
+    var shutdownFlag = false
+
     fun handleJoin(player: Player) {
         sendToLobby(player)
     }
@@ -78,6 +80,32 @@ object GameManager {
                 ReadyCommand.performReady(player)
             }
         })
+    }
+
+    fun shutdown() {
+        shutdownFlag = true
+
+        games.forEach { it.finish() }
+    }
+
+    fun finish(game: Game) {
+        games.remove(game)
+
+        for (uuid in game.participants) {
+            gameByPlayer.remove(uuid)
+
+            val player = Bukkit.getPlayer(uuid) ?: continue
+
+            sendToLobby(player)
+
+            if (!shutdownFlag) {
+                MatchmakingManager.removePlayer(player)
+            }
+        }
+
+        WorldManager.delete(game)
+
+        SGPlugin.instance.logger.info("Завершена игра $game!")
     }
 
     fun sendToLobby(player: Player) {
