@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.title.Title
 import org.bukkit.Bukkit
+import org.bukkit.GameMode
 import org.bukkit.GameRules
 import org.bukkit.Sound
 import org.bukkit.entity.Player
@@ -29,7 +30,25 @@ class Game(val participants: MutableList<UUID>) {
 
         registerTasks()
 
+        for (uuid in participants) {
+            val player = Bukkit.getPlayer(uuid) ?: continue
+
+            resetStats(player)
+        }
+
         SGPlugin.instance.logger.info("Начата игра $this!")
+    }
+
+    fun resetStats(player: Player) {
+        player.health = 20.0
+        player.saturation = 20.0f
+        player.foodLevel = 20
+
+        player.isInvulnerable = false
+
+        player.gameMode = GameMode.SURVIVAL
+
+        player.inventory.clear()
     }
 
     fun registerTasks() {
