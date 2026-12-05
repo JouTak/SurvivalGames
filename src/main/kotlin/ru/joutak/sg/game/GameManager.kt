@@ -3,6 +3,7 @@ package ru.joutak.sg.game
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Bukkit
+import org.bukkit.GameMode
 import org.bukkit.entity.Player
 import ru.joutak.minigames.command.ready.ReadyCommand
 import ru.joutak.minigames.domain.GameInstance
@@ -118,6 +119,10 @@ object GameManager {
         player.foodLevel = 20
 
         player.isInvulnerable = true
+
+        player.gameMode = GameMode.ADVENTURE
+
+        player.inventory.clear()
 
         player.teleport(lobby.spawnLocation)
     }
