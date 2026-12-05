@@ -1,5 +1,6 @@
 package ru.joutak.sg.config
 
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.bukkit.configuration.file.YamlConfiguration
 import ru.joutak.sg.SGPlugin
@@ -23,7 +24,7 @@ object SGConfig {
     var templateWorldName: String = "template"
         private set
 
-    val spawns = mutableListOf<SpawnPoint>()
+    var spawns = mutableMapOf<String, SpawnPoint>()
 
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
@@ -50,8 +51,16 @@ object SGConfig {
             SGPlugin.instance.saveResource("spawns.json", true)
         }
 
-        val data = json.decodeFromString<List<SpawnPoint>>(file.readText())
+        spawns = json.decodeFromString<Map<String, SpawnPoint>>(file.readText()).toMutableMap()
+    }
 
-        spawns.addAll(data)
+    fun saveSpawns() {
+        val file = File(SGPlugin.instance.dataFolder, "spawns.json")
+
+        if (!file.exists()) {
+            SGPlugin.instance.saveResource("spawns.json", true)
+        }
+
+        file.writeText(json.encodeToString(spawns))
     }
 }

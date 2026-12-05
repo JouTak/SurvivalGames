@@ -1,9 +1,11 @@
 package ru.joutak.sg
 
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
 import ru.joutak.minigames.MiniGamesCore
 import ru.joutak.minigames.managers.MatchmakingManager
+import ru.joutak.sg.command.SGCommand
 import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.game.GameManager
 import ru.joutak.sg.listener.PlayerSessionListener
@@ -19,6 +21,8 @@ class SGPlugin : JavaPlugin() {
         SGConfig.load()
 
         registerEvents()
+
+        registerCommands()
 
         MiniGamesCore.initialize(instance)
 
@@ -37,6 +41,15 @@ class SGPlugin : JavaPlugin() {
 
     fun registerEvents() {
         Bukkit.getPluginManager().registerEvents(PlayerSessionListener(), instance)
+    }
+
+    fun registerCommands() {
+        lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) {
+            it.registrar().register(
+                SGCommand.create(),
+                "SG commands"
+            )
+        }
     }
 
     override fun onDisable() {
