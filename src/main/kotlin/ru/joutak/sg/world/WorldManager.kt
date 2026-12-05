@@ -84,7 +84,13 @@ object WorldManager {
 
         copy(source, target)
 
-        Bukkit.createWorld(WorldCreator(worldName))
+        val world = Bukkit.createWorld(WorldCreator(worldName))!!
+
+        world.setGameRule(GameRules.PVP, false)
+        world.setGameRule(GameRules.LOCATOR_BAR, false)
+        world.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false)
+        world.setGameRule(GameRules.ADVANCE_TIME, false)
+        world.setGameRule(GameRules.ADVANCE_WEATHER, false)
 
         worldNameByGame[game] = worldName
 
