@@ -1,14 +1,19 @@
 package ru.joutak.sg.game
 
+import io.papermc.paper.datacomponent.DataComponentTypes
+import io.papermc.paper.datacomponent.item.DeathProtection
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.title.Title
 import org.bukkit.Bukkit
+import org.bukkit.EntityEffect
 import org.bukkit.GameMode
 import org.bukkit.GameRules
 import org.bukkit.Location
+import org.bukkit.Material
 import org.bukkit.Sound
 import org.bukkit.entity.Player
+import org.bukkit.inventory.ItemStack
 import org.bukkit.scheduler.BukkitRunnable
 import org.bukkit.scheduler.BukkitTask
 import ru.joutak.minigames.MiniGamesAPI
@@ -97,6 +102,30 @@ class Game(val participants: MutableList<UUID>) {
         tasks.add(taskEnablePVP().runTaskLater(SGPlugin.instance, SGConfig.timeBeforePVP * 20L))
     }
 
+    fun playItemEffect(player: Player, item: ItemStack, audio: Triple<Sound, Float, Float>) {
+        item.setData(
+            DataComponentTypes.DEATH_PROTECTION, DeathProtection.deathProtection().build()
+        )
+
+        val savedItem = Pair(player.inventory.heldItemSlot, player.inventory.getItem(player.inventory.heldItemSlot))
+
+        player.inventory.setItem(savedItem.component1(), item)
+
+        player.stopAllSounds()
+
+        player.sendEntityEffect(EntityEffect.PROTECTED_FROM_DEATH, player)
+
+        player.stopAllSounds()
+
+        tasks.add(Bukkit.getScheduler().runTask(SGPlugin.instance, Runnable {
+            if (!ceremonyStarted && player.isOnline && player.uniqueId in participants) {
+                player.inventory.setItem(savedItem.component1(), savedItem.component2())
+
+                player.playSound(player.location, audio.component1(), audio.component2(), audio.component3())
+            }
+        }))
+    }
+
     fun taskEnablePVP() = object : BukkitRunnable() {
         override fun run() {
             val world = Bukkit.getWorld(worldName)!!
@@ -104,20 +133,10 @@ class Game(val participants: MutableList<UUID>) {
             world.setGameRule(GameRules.PVP, true)
             world.setGameRule(GameRules.LOCATOR_BAR, true)
 
-            val title = Title.title(
-                Component.text("ПВП ВКЛЮЧЕНО", NamedTextColor.RED),
-                Component.text(""),
-                10,
-                40,
-                10
-            )
-
             for (uuid in participants) {
                 val player = Bukkit.getPlayer(uuid) ?: continue
 
-                player.showTitle(title)
-
-                player.playSound(player.location, Sound.BLOCK_BEACON_ACTIVATE, 0.75f, 1.0f)
+                playItemEffect(player, ItemStack(Material.IRON_SWORD), Triple(Sound.ITEM_GOAT_HORN_SOUND_0, 0.75f, 1.0f))
             }
 
             tasks.add(taskStartBorder().runTaskLater(SGPlugin.instance, SGConfig.timeBetweenPVPandaBorder * 20L))
@@ -129,9 +148,7 @@ class Game(val participants: MutableList<UUID>) {
             for (uuid in participants) {
                 val player = Bukkit.getPlayer(uuid) ?: continue
 
-                player.sendMessage(Component.text("Границы начинают сужаться!", NamedTextColor.YELLOW))
-
-                player.playSound(player.location, Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 1.0f)
+                playItemEffect(player, ItemStack(Material.BARRIER), Triple(Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 1.0f))
             }
 
             Bukkit.getWorld(worldName)!!.worldBorder.changeSize(SGConfig.borderMinSize, SGConfig.borderShrinkTime * 20L)
