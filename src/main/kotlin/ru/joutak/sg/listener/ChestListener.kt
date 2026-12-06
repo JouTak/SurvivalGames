@@ -4,6 +4,7 @@ import org.bukkit.NamespacedKey
 import org.bukkit.block.Block
 import org.bukkit.block.Container
 import org.bukkit.block.DoubleChest
+import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
@@ -12,6 +13,7 @@ import org.bukkit.event.inventory.InventoryOpenEvent
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.java.JavaPlugin
+import ru.joutak.sg.game.GameManager
 import ru.joutak.sg.loot.LootManager
 
 class ChestListener(plugin: JavaPlugin) : Listener {
@@ -28,6 +30,8 @@ class ChestListener(plugin: JavaPlugin) : Listener {
 
     @EventHandler
     fun onPlace(event: BlockPlaceEvent) {
+        GameManager.getGame(event.player) ?: return
+
         val block = event.blockPlaced
 
         if (block.type.name !in pools) return
@@ -37,7 +41,12 @@ class ChestListener(plugin: JavaPlugin) : Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onOpen(event: InventoryOpenEvent) {
+        val player = event.player as? Player ?: return
+
+        GameManager.getGame(player) ?: return
+
         val inventory = event.inventory
+
         val blocks = getContainerBlocks(inventory.holder, inventory.location?.block)
 
         if (blocks.isEmpty()) return
@@ -46,6 +55,7 @@ class ChestListener(plugin: JavaPlugin) : Listener {
 
         if (blocks.any(::isProcessed)) {
             blocks.filterNot(::isProcessed).forEach(::markProcessed)
+
             return
         }
 
