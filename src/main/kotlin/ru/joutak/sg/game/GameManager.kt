@@ -58,6 +58,12 @@ object GameManager {
             everyone.forEach { retry(it) }
 
             return
+        } else if (SGConfig.spawns.isEmpty()) {
+            SGPlugin.instance.logger.severe("No spawns were added! Game won't start...")
+
+            everyone.forEach { retry(it) }
+
+            return
         }
 
         gInstance.teams.forEach { it.clear() }
