@@ -8,8 +8,10 @@ import ru.joutak.minigames.managers.MatchmakingManager
 import ru.joutak.sg.command.SGCommand
 import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.game.GameManager
+import ru.joutak.sg.listener.ChestListener
 import ru.joutak.sg.listener.PlayerLifeListener
 import ru.joutak.sg.listener.PlayerSessionListener
+import ru.joutak.sg.loot.LootManager
 
 class SGPlugin : JavaPlugin() {
     companion object {
@@ -29,6 +31,8 @@ class SGPlugin : JavaPlugin() {
 
         GameManager.load()
 
+        LootManager.load(instance)
+
         Bukkit.getScheduler().runTaskTimer(instance, Runnable {
             val gInstance = MatchmakingManager.pollReady()
 
@@ -43,6 +47,7 @@ class SGPlugin : JavaPlugin() {
     fun registerEvents() {
         Bukkit.getPluginManager().registerEvents(PlayerSessionListener(), instance)
         Bukkit.getPluginManager().registerEvents(PlayerLifeListener(), instance)
+        Bukkit.getPluginManager().registerEvents(ChestListener(instance), instance)
     }
 
     fun registerCommands() {

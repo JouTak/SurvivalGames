@@ -1,0 +1,58 @@
+pools:
+  chest:
+    rolls: { min: 2, max: 4 }
+    items:
+      - { material: BREAD, weight: 20, min: 1, max: 3 }
+      - { material: APPLE, weight: 15, min: 1, max: 3 }
+      - { material: STICK, weight: 20, min: 1, max: 4 }
+      - { material: FLINT, weight: 15, min: 1, max: 3 }
+      - { material: WOODEN_SWORD, weight: 12, min: 1, max: 1 }
+      - { material: STONE_SWORD, weight: 7, min: 1, max: 1 }
+      - { material: LEATHER_HELMET, weight: 7, min: 1, max: 1 }
+      - { material: LEATHER_CHESTPLATE, weight: 5, min: 1, max: 1 }
+      - { material: COBWEB, weight: 3, min: 1, max: 2 }
+
+  waxed_copper_chest:
+    rolls: { min: 3, max: 5 }
+    items:
+      - { material: IRON_INGOT, weight: 18, min: 1, max: 3 }
+      - { material: GOLD_INGOT, weight: 12, min: 1, max: 2 }
+      - { material: IRON_SWORD, weight: 10, min: 1, max: 1 }
+      - { material: IRON_AXE, weight: 8, min: 1, max: 1 }
+      - { material: CHAINMAIL_CHESTPLATE, weight: 7, min: 1, max: 1 }
+      - { material: IRON_HELMET, weight: 8, min: 1, max: 1 }
+      - { material: EXPERIENCE_BOTTLE, weight: 12, min: 1, max: 3 }
+      - { material: WIND_CHARGE, weight: 8, min: 1, max: 2 }
+      - { material: GOLDEN_APPLE, weight: 3, min: 1, max: 1 }
+
+  waxed_oxidized_copper_chest:
+    rolls: { min: 4, max: 6 }
+    items:
+      - { material: DIAMOND, weight: 10, min: 1, max: 2 }
+      - { material: DIAMOND_SWORD, weight: 5, min: 1, max: 1 }
+      - { material: DIAMOND_AXE, weight: 5, min: 1, max: 1 }
+      - { material: DIAMOND_CHESTPLATE, weight: 2, min: 1, max: 1 }
+      - { material: IRON_CHESTPLATE, weight: 12, min: 1, max: 1 }
+      - { material: GOLDEN_APPLE, weight: 12, min: 1, max: 2 }
+      - { material: ENCHANTED_GOLDEN_APPLE, weight: 1, min: 1, max: 1 }
+      - { material: EXPERIENCE_BOTTLE, weight: 15, min: 2, max: 5 }
+      - { material: WIND_CHARGE, weight: 12, min: 2, max: 4 }
+
+  barrel:
+    rolls: { min: 2, max: 5 }
+    items:
+      - { material: BREAD, weight: 25, min: 1, max: 4 }
+      - { material: COOKED_BEEF, weight: 18, min: 1, max: 3 }
+      - { material: PUMPKIN_PIE, weight: 12, min: 1, max: 3 }
+      - { material: GOLDEN_CARROT, weight: 8, min: 1, max: 3 }
+      - { material: POTION, weight: 10, min: 1, max: 2 }
+      - { material: SPLASH_POTION, weight: 5, min: 1, max: 1 }
+      - { material: EXPERIENCE_BOTTLE, weight: 8, min: 1, max: 3 }
+      - { material: COBWEB, weight: 4, min: 1, max: 2 }
+      - { material: ARROW, weight: 10, min: 4, max: 12 }
+
+  trapped_chest:
+    rolls: { min: 2, max: 4 }
+    items:
+      - { material: GOLD_INGOT, weight: 10, min: 1, max: 3 }
+      - { material: TNT, weight: 1, min: 1, max: 1 }
