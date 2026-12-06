@@ -81,7 +81,15 @@ object LootManager {
             inventory.addItem(ItemStack(item.material, amount))
         }
 
+        shuffle(inventory)
+
         return true
+    }
+
+    fun shuffle(inventory: Inventory) {
+        val contents = inventory.contents.toMutableList()
+        contents.shuffle()
+        inventory.contents = contents.toTypedArray()
     }
 
     private fun weightedRandom(items: List<LootItem>): LootItem? {
