@@ -165,7 +165,7 @@ class Game(val participants: MutableList<UUID>) {
     }
 
     fun check() {
-        tasks.add(Bukkit.getScheduler().runTask(SGPlugin.instance, Runnable {
+        tasks.add(Bukkit.getScheduler().runTaskLater(SGPlugin.instance, Runnable {
             if (participants.isEmpty()) {
                 if (spectators.isEmpty()) {
                     finish()
@@ -175,7 +175,7 @@ class Game(val participants: MutableList<UUID>) {
             } else {
                 startCeremonyIfPossible()
             }
-        }))
+        }, 10L))
     }
 
     fun startCeremonyIfPossible() {
