@@ -86,6 +86,8 @@ object WorldManager {
         copy(source, target)
 
         val world = WorldCreator(worldName)
+            .generator(VoidGenerator())
+            .forcedSpawnPosition(Location(null, 0.0, 0.0, 0.0), 0f, 0f)
             .createWorld()!!
 
         world.spawnLocation = Location(world, 0.0, 0.0, 0.0, 0f, 0f)
