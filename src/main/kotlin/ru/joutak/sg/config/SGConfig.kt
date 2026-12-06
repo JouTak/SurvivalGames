@@ -113,8 +113,6 @@ object SGConfig {
 
             ceremonySpawns[place] = SpawnPoint(x, y, z, yaw, pitch)
         }
-
-        SGPlugin.instance.logger.info("$ceremonySpawns")
     }
 
     fun saveSpawns() {
