@@ -12,6 +12,7 @@ import ru.joutak.sg.listener.ChestListener
 import ru.joutak.sg.listener.PlayerLifeListener
 import ru.joutak.sg.listener.PlayerSessionListener
 import ru.joutak.sg.loot.LootManager
+import ru.joutak.sg.world.WorldManager
 
 class SGPlugin : JavaPlugin() {
     companion object {
@@ -22,6 +23,8 @@ class SGPlugin : JavaPlugin() {
         instance = this
 
         SGConfig.load()
+
+        WorldManager.clearOnStartUp()
 
         registerEvents()
 

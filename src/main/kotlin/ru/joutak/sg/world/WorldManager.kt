@@ -160,4 +160,15 @@ object WorldManager {
             }
         })
     }
+
+    fun clearOnStartUp() {
+        val regex = Regex("${SGConfig.templateWorldName}_\\d+")
+
+        val worldsFolder = Bukkit.getServer().levelDirectory
+            .resolve("dimensions")
+            .resolve("minecraft")
+            .toFile()
+
+        worldsFolder.listFiles().filter { f -> regex.matches(f.name) }.forEach { file -> file.deleteRecursively() }
+    }
 }
