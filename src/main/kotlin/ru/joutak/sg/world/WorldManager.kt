@@ -86,14 +86,16 @@ object WorldManager {
         copy(source, target)
 
         val world = WorldCreator(worldName)
-            .forcedSpawnPosition(Location(null, 0.0, 0.0, 0.0), 0f, 0f)
             .createWorld()!!
+
+        world.spawnLocation = Location(world, 0.0, 0.0, 0.0, 0f, 0f)
 
         world.setGameRule(GameRules.PVP, false)
         world.setGameRule(GameRules.LOCATOR_BAR, false)
         world.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false)
         world.setGameRule(GameRules.ADVANCE_TIME, false)
         world.setGameRule(GameRules.ADVANCE_WEATHER, false)
+        world.setGameRule(GameRules.IMMEDIATE_RESPAWN, true)
 
         val border = world.worldBorder
 

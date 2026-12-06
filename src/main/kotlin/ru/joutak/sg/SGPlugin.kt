@@ -8,6 +8,7 @@ import ru.joutak.minigames.managers.MatchmakingManager
 import ru.joutak.sg.command.SGCommand
 import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.game.GameManager
+import ru.joutak.sg.listener.PlayerLifeListener
 import ru.joutak.sg.listener.PlayerSessionListener
 
 class SGPlugin : JavaPlugin() {
@@ -41,6 +42,7 @@ class SGPlugin : JavaPlugin() {
 
     fun registerEvents() {
         Bukkit.getPluginManager().registerEvents(PlayerSessionListener(), instance)
+        Bukkit.getPluginManager().registerEvents(PlayerLifeListener(), instance)
     }
 
     fun registerCommands() {

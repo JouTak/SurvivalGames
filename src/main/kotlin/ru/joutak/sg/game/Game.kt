@@ -11,6 +11,8 @@ import org.bukkit.Sound
 import org.bukkit.entity.Player
 import org.bukkit.scheduler.BukkitRunnable
 import org.bukkit.scheduler.BukkitTask
+import ru.joutak.minigames.results.model.CompletionStatus
+import ru.joutak.minigames.results.model.ResultPlacementResolver
 import ru.joutak.sg.SGPlugin
 import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.world.SpawnPoint
@@ -25,6 +27,18 @@ class Game(val participants: MutableList<UUID>) {
     val leftAtMs = mutableMapOf<UUID, Long>()
 
     val tasks = mutableSetOf<BukkitTask>()
+
+    val spectators = mutableSetOf<UUID>()
+
+    var ceremonyStarted = false
+
+    lateinit var places: Map<UUID, Int>
+
+    val diedAt = mutableMapOf<UUID, Long>()
+
+    val kills = mutableMapOf<UUID, Int>()
+
+    var endedAtMs = 0L
 
     lateinit var worldName: String
 
@@ -113,18 +127,100 @@ class Game(val participants: MutableList<UUID>) {
         }
     }
 
+    fun handleDeath(player: Player) {
+        setSpectator(player)
+
+        diedAt[player.uniqueId] = System.currentTimeMillis()
+
+        check()
+    }
+
+    fun setSpectator(player: Player) {
+        participants.remove(player.uniqueId)
+
+        spectators.add(player.uniqueId)
+
+        player.gameMode = GameMode.SPECTATOR
+    }
+
     fun removePlayer(player: Player) {
         participants.remove(player.uniqueId)
 
-        leftAtMs[player.uniqueId] = System.currentTimeMillis()
+        if (!spectators.remove(player.uniqueId)) {
+            leftAtMs[player.uniqueId] = System.currentTimeMillis()
+        }
+
+        check()
     }
 
-    fun finish() {
+    fun check() {
+        if (participants.isEmpty()) {
+            if (spectators.isEmpty()) {
+                finish()
+            } else {
+                startCeremonyIfPossible()
+            }
+        } else {
+            startCeremonyIfPossible()
+        }
+    }
+
+    fun startCeremonyIfPossible() {
+        if (ceremonyStarted) return
+
+        if (participants.size > 1) return
+
+        ceremonyStarted = true
+
+        SGPlugin.instance.logger.info("Начата церемония для $this!")
+
+        finishAllTasks()
+
+        resolvePlaces()
+
+        // TODO: Do actual ceremony
+
+        tasks.add(Bukkit.getScheduler().runTaskLater(SGPlugin.instance, Runnable {finish()}, 15 * 20L))
+    }
+
+    fun resolvePlaces() {
+        endedAtMs = System.currentTimeMillis()
+
+        val total = (endedAtMs - startedAtMs).toDouble()
+
+        places = ResultPlacementResolver.resolve(
+            originalParticipants.map { uUID ->
+                ResultPlacementResolver.Entry(
+                    key = uUID,
+                    score = ((diedAt[uUID] ?: endedAtMs) - startedAtMs) / total,
+                    completionStatus = if (uUID in leftAtMs) CompletionStatus.LEFT else CompletionStatus.FINISHED
+                )
+            }
+        )
+
+        SGPlugin.instance.logger.info("$places")
+    }
+
+    fun recordResultIfNeeded() {
+        if (GameManager.shutdownFlag || startedAtMs == 0L) return
+
+        if (!ceremonyStarted) resolvePlaces()
+
+        // TODO: Record result
+    }
+
+    fun finishAllTasks() {
         for (task in tasks) {
             try {
                 task.cancel()
             } catch (_: Exception) {}
         }
+    }
+
+    fun finish() {
+        finishAllTasks()
+
+        recordResultIfNeeded()
 
         GameManager.finish(this)
     }

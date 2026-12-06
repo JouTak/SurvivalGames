@@ -94,7 +94,7 @@ object GameManager {
     fun finish(game: Game) {
         games.remove(game)
 
-        for (uuid in game.participants.toList()) {
+        for (uuid in game.participants.toList().plus(game.spectators.toList())) {
             gameByPlayer.remove(uuid)
 
             val player = Bukkit.getPlayer(uuid) ?: continue
@@ -110,6 +110,8 @@ object GameManager {
 
         SGPlugin.instance.logger.info("Завершена игра $game!")
     }
+
+    fun getGame(player: Player) = gameByPlayer[player.uniqueId]
 
     fun sendToLobby(player: Player) {
         val lobby = WorldManager.getLobbyWorld()
