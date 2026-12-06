@@ -11,8 +11,15 @@ import org.bukkit.Sound
 import org.bukkit.entity.Player
 import org.bukkit.scheduler.BukkitRunnable
 import org.bukkit.scheduler.BukkitTask
+import ru.joutak.minigames.MiniGamesAPI
+import ru.joutak.minigames.config.ConfigKeys
 import ru.joutak.minigames.results.model.CompletionStatus
+import ru.joutak.minigames.results.model.MatchContext
+import ru.joutak.minigames.results.model.MatchResult
+import ru.joutak.minigames.results.model.Metric
+import ru.joutak.minigames.results.model.PlayerResult
 import ru.joutak.minigames.results.model.ResultPlacementResolver
+import ru.joutak.minigames.results.model.TeamResult
 import ru.joutak.sg.SGPlugin
 import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.world.SpawnPoint
@@ -39,6 +46,8 @@ class Game(val participants: MutableList<UUID>) {
     val kills = mutableMapOf<UUID, Int>()
 
     var endedAtMs = 0L
+
+    var resultRecorded = false
 
     lateinit var worldName: String
 
@@ -197,16 +206,74 @@ class Game(val participants: MutableList<UUID>) {
                 )
             }
         )
-
-        SGPlugin.instance.logger.info("$places")
     }
 
     fun recordResultIfNeeded() {
-        if (GameManager.shutdownFlag || startedAtMs == 0L) return
+        if (GameManager.shutdownFlag || startedAtMs == 0L || resultRecorded) return
 
         if (!ceremonyStarted) resolvePlaces()
 
-        // TODO: Record result
+        resultRecorded = true
+
+        val total = (endedAtMs - startedAtMs).toDouble()
+
+        val teamByPlayer = originalParticipants.mapIndexed { index, uUID -> uUID to (index + 1) }.toMap()
+
+        val teamResults = originalParticipants.map { uUID ->
+            val status = if (uUID in leftAtMs) CompletionStatus.LEFT else CompletionStatus.FINISHED
+
+            val place = places[uUID] ?: originalParticipants.size
+
+            val score = ((diedAt[uUID] ?: endedAtMs) - startedAtMs) / total
+
+            TeamResult(
+                teamId = teamByPlayer.getValue(uUID),
+                placement = place,
+                isWinner = status == CompletionStatus.FINISHED && place == 1,
+                score = score,
+                metrics = listOf(Metric.int("sg_kills", (kills[uUID] ?: 0).toLong()), Metric.real("sg_score", score)),
+                completionStatus = status
+            )
+        }
+
+        val playerResults = originalParticipants.map { uUID ->
+            val place = places[uUID] ?: originalParticipants.size
+
+            PlayerResult(
+                playerUuid = uUID,
+                playerName = Bukkit.getPlayer(uUID)?.displayName ?: Bukkit.getOfflinePlayer(uUID).name,
+                teamId = teamByPlayer.getValue(uUID),
+                isWinner = uUID !in leftAtMs && place == 1,
+                joinedAtMs = startedAtMs,
+                leftAtMs = leftAtMs[uUID],
+                metrics = emptyList()
+            )
+        }
+
+        val context = if (MiniGamesAPI.isTournamentEnabled()) {
+            val event = MiniGamesAPI.config.get(ConfigKeys.TOURNAMENT_EVENT_ID).trim()
+
+            val stage = MiniGamesAPI.config.get(ConfigKeys.TOURNAMENT_STAGE).trim()
+
+            if (event.isNotBlank() && stage.isNotBlank()) MatchContext(event, stage) else null
+        } else {
+            null
+        }
+
+        val result = MatchResult(
+            matchId = UUID.randomUUID(),
+            modeKey = "sg",
+            mapKey = "sg",
+            startedAtMs = startedAtMs,
+            endedAtMs = endedAtMs,
+            context = context,
+            teams = teamResults,
+            players = playerResults
+        )
+
+        val ratingKeys = teamByPlayer.map { it.value to "player:${it.key}" }.toMap()
+
+        MiniGamesAPI.recordMatchResult(result, ratingKeys)
     }
 
     fun finishAllTasks() {
