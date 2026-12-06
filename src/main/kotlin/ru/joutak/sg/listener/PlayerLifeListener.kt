@@ -20,8 +20,6 @@ class PlayerLifeListener : Listener {
 
             event.player.killer = null
         }
-
-        game.handleDeath(event.player)
     }
 
     @EventHandler
@@ -31,5 +29,7 @@ class PlayerLifeListener : Listener {
         val loc = game.participants.mapNotNull { Bukkit.getPlayer(it)?.location }.randomOrNull() ?: Bukkit.getWorld(game.worldName)!!.spawnLocation
 
         event.respawnLocation = loc
+
+        game.handleDeath(event.player)
     }
 }
