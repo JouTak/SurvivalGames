@@ -87,6 +87,8 @@ class Game(val participants: MutableList<UUID>) {
 
             val spawn = (spawns - usedSpawns).random()
 
+            usedSpawns.add(spawn)
+
             player.teleport(Location(Bukkit.getWorld(worldName), spawn.x, spawn.y, spawn.z, spawn.yaw, spawn.pitch))
         }
     }
@@ -163,15 +165,17 @@ class Game(val participants: MutableList<UUID>) {
     }
 
     fun check() {
-        if (participants.isEmpty()) {
-            if (spectators.isEmpty()) {
-                finish()
+        tasks.add(Bukkit.getScheduler().runTask(SGPlugin.instance, Runnable {
+            if (participants.isEmpty()) {
+                if (spectators.isEmpty()) {
+                    finish()
+                } else {
+                    startCeremonyIfPossible()
+                }
             } else {
                 startCeremonyIfPossible()
             }
-        } else {
-            startCeremonyIfPossible()
-        }
+        }))
     }
 
     fun startCeremonyIfPossible() {
@@ -187,9 +191,44 @@ class Game(val participants: MutableList<UUID>) {
 
         resolvePlaces()
 
-        // TODO: Do actual ceremony
+        val world = Bukkit.getWorld(worldName)!!
 
-        tasks.add(Bukkit.getScheduler().runTaskLater(SGPlugin.instance, Runnable {finish()}, 15 * 20L))
+        val everyone = (participants + spectators).toMutableSet()
+
+        for ((place, spawn) in SGConfig.ceremonySpawns) {
+            val loc = Location(world, spawn.x, spawn.y, spawn.z, spawn.yaw, spawn.pitch)
+
+            everyone.toSet().filter { places[it] == place }.forEach {
+                val player = Bukkit.getPlayer(it) ?: return@forEach
+
+                player.teleport(loc)
+
+                player.gameMode = GameMode.ADVENTURE
+
+                player.isInvulnerable = true
+
+                player.sendMessage(Component.text("Вы на пьедестале! Вы заняли место $place!", NamedTextColor.GREEN))
+
+                everyone.remove(it)
+            }
+        }
+
+        for (uuid in everyone) {
+            val player = Bukkit.getPlayer(uuid) ?: continue
+
+            player.gameMode = GameMode.SPECTATOR
+
+            val spawn = SGConfig.ceremonySpawns.values.random()
+
+            val loc = Location(world, spawn.x, spawn.y, spawn.z, spawn.yaw, spawn.pitch)
+
+            player.teleport(loc)
+
+            player.sendMessage(Component.text("Игра окончена! Ваше место ${places[uuid] ?: originalParticipants.size}",
+                NamedTextColor.GREEN))
+        }
+
+        tasks.add(Bukkit.getScheduler().runTaskLater(SGPlugin.instance, Runnable {finish()}, SGConfig.timeFinishAfterCeremony * 20L))
     }
 
     fun resolvePlaces() {

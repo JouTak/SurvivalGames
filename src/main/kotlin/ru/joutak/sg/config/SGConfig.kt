@@ -2,6 +2,7 @@ package ru.joutak.sg.config
 
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.configuration.file.YamlConfiguration
 import ru.joutak.sg.SGPlugin
 import ru.joutak.sg.world.SpawnPoint
@@ -45,6 +46,11 @@ object SGConfig {
     var borderMinSize = 128.0
         private set
 
+    val ceremonySpawns = mutableMapOf<Int, SpawnPoint>()
+
+    var timeFinishAfterCeremony = 15
+        private set
+
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
 
@@ -66,6 +72,8 @@ object SGConfig {
 
         borderShrinkTime = config.getInt("timings.border_shrink", 30)
 
+        timeFinishAfterCeremony = config.getInt("timings.finish_after_ceremony", 15)
+
         borderCenter = SpawnPoint(
             config.getDouble("border.center.x", 0.0),
             config.getDouble("border.center.y", 0.0),
@@ -77,6 +85,8 @@ object SGConfig {
         borderMaxSize = config.getDouble("border.max_size", 512.0)
 
         loadSpawns()
+
+        loadCeremonySpawns(config.getConfigurationSection("ceremony"))
     }
 
     fun loadSpawns() {
@@ -87,6 +97,24 @@ object SGConfig {
         }
 
         spawns = json.decodeFromString<Map<String, SpawnPoint>>(file.readText()).toMutableMap()
+    }
+
+    fun loadCeremonySpawns(config: ConfigurationSection?) {
+        if (config == null) return
+
+        for (id in config.getKeys(false)) {
+            val place = id.toInt()
+
+            val x = config.getDouble("$id.x", 0.0)
+            val y = config.getDouble("$id.y", 0.0)
+            val z = config.getDouble("$id.z", 0.0)
+            val yaw = config.getDouble("$id.yaw", 0.0).toFloat()
+            val pitch = config.getDouble("$id.pitch", 0.0).toFloat()
+
+            ceremonySpawns[place] = SpawnPoint(x, y, z, yaw, pitch)
+        }
+
+        SGPlugin.instance.logger.info("$ceremonySpawns")
     }
 
     fun saveSpawns() {
