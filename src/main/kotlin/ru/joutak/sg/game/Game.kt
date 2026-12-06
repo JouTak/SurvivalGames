@@ -4,6 +4,7 @@ import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.DeathProtection
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.title.Title
 import org.bukkit.Bukkit
 import org.bukkit.EntityEffect
@@ -133,8 +134,12 @@ class Game(val participants: MutableList<UUID>) {
             world.setGameRule(GameRules.PVP, true)
             world.setGameRule(GameRules.LOCATOR_BAR, true)
 
+            val bar = gradient("Режим боя включён", 0x00C9FF, 0x00E6A8)
+
             for (uuid in participants) {
                 val player = Bukkit.getPlayer(uuid) ?: continue
+
+                player.sendActionBar(bar)
 
                 playItemEffect(player, ItemStack(Material.IRON_SWORD), Triple(Sound.ITEM_GOAT_HORN_SOUND_0, 0.75f, 1.0f))
             }
@@ -145,8 +150,12 @@ class Game(val participants: MutableList<UUID>) {
 
     fun taskStartBorder() = object : BukkitRunnable() {
         override fun run() {
+            val bar = gradient("Границы начинают сужаться", 0xFF3D3D, 0xFF8C00)
+
             for (uuid in participants) {
                 val player = Bukkit.getPlayer(uuid) ?: continue
+
+                player.sendActionBar(bar)
 
                 playItemEffect(player, ItemStack(Material.BARRIER), Triple(Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 1.0f))
             }
@@ -193,6 +202,21 @@ class Game(val participants: MutableList<UUID>) {
                 startCeremonyIfPossible()
             }
         }))
+    }
+
+    fun gradient(text: String, start: Int, end: Int): Component {
+        val startColor = TextColor.color(start)
+        val endColor = TextColor.color(end)
+
+        return text.mapIndexed { index, char ->
+            val t = if (text.length <= 1) 0f
+            else index.toFloat() / (text.length - 1)
+
+            Component.text(char.toString())
+                .color(TextColor.lerp(t, startColor, endColor))
+        }.fold(Component.empty()) { acc, component ->
+            acc.append(component)
+        }
     }
 
     fun startCeremonyIfPossible() {
