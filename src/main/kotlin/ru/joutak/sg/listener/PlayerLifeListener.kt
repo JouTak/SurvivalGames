@@ -13,6 +13,8 @@ class PlayerLifeListener : Listener {
     fun onDeath(event: PlayerDeathEvent) {
         val game = GameManager.getGame(event.player) ?: return
 
+        Bukkit.getWorld(game.worldName)!!.strikeLightningEffect(event.player.location)
+
         val killer = event.player.killer
 
         if (killer != null) {
