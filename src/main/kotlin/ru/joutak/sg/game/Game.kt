@@ -1,0 +1,374 @@
+package ru.joutak.sg.game
+
+import io.papermc.paper.datacomponent.DataComponentTypes
+import io.papermc.paper.datacomponent.item.DeathProtection
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.text.format.TextColor
+import net.kyori.adventure.title.Title
+import org.bukkit.Bukkit
+import org.bukkit.EntityEffect
+import org.bukkit.GameMode
+import org.bukkit.GameRules
+import org.bukkit.Location
+import org.bukkit.Material
+import org.bukkit.Sound
+import org.bukkit.entity.Player
+import org.bukkit.inventory.ItemStack
+import org.bukkit.scheduler.BukkitRunnable
+import org.bukkit.scheduler.BukkitTask
+import ru.joutak.minigames.MiniGamesAPI
+import ru.joutak.minigames.config.ConfigKeys
+import ru.joutak.minigames.results.model.CompletionStatus
+import ru.joutak.minigames.results.model.MatchContext
+import ru.joutak.minigames.results.model.MatchResult
+import ru.joutak.minigames.results.model.Metric
+import ru.joutak.minigames.results.model.PlayerResult
+import ru.joutak.minigames.results.model.ResultPlacementResolver
+import ru.joutak.minigames.results.model.TeamResult
+import ru.joutak.sg.SGPlugin
+import ru.joutak.sg.config.SGConfig
+import ru.joutak.sg.world.SpawnPoint
+import java.util.UUID
+
+class Game(val participants: MutableList<UUID>) {
+
+    val originalParticipants = participants.toList()
+
+    var startedAtMs = 0L
+
+    val leftAtMs = mutableMapOf<UUID, Long>()
+
+    val tasks = mutableSetOf<BukkitTask>()
+
+    val spectators = mutableSetOf<UUID>()
+
+    var ceremonyStarted = false
+
+    lateinit var places: Map<UUID, Int>
+
+    val diedAt = mutableMapOf<UUID, Long>()
+
+    val kills = mutableMapOf<UUID, Int>()
+
+    var endedAtMs = 0L
+
+    var resultRecorded = false
+
+    lateinit var worldName: String
+
+    fun start() {
+        startedAtMs = System.currentTimeMillis()
+
+        registerTasks()
+
+        spawnPlayers()
+
+        SGPlugin.instance.logger.info("Начата игра $this!")
+    }
+
+    fun resetStats(player: Player) {
+        player.health = 20.0
+        player.saturation = 20.0f
+        player.foodLevel = 20
+
+        player.isInvulnerable = false
+
+        player.gameMode = GameMode.SURVIVAL
+
+        player.inventory.clear()
+    }
+
+    fun spawnPlayers() {
+        val spawns = SGConfig.spawns.values.toSet()
+
+        val usedSpawns = mutableSetOf<SpawnPoint>()
+
+        for (uuid in participants) {
+            val player = Bukkit.getPlayer(uuid) ?: continue
+
+            resetStats(player)
+
+            if (usedSpawns.size == spawns.size) usedSpawns.clear()
+
+            val spawn = (spawns - usedSpawns).random()
+
+            usedSpawns.add(spawn)
+
+            player.teleport(Location(Bukkit.getWorld(worldName), spawn.x, spawn.y, spawn.z, spawn.yaw, spawn.pitch))
+        }
+    }
+
+    fun registerTasks() {
+        tasks.add(taskEnablePVP().runTaskLater(SGPlugin.instance, SGConfig.timeBeforePVP * 20L))
+    }
+
+    fun playItemEffect(player: Player, item: ItemStack, audio: Triple<Sound, Float, Float>) {
+        item.setData(
+            DataComponentTypes.DEATH_PROTECTION, DeathProtection.deathProtection().build()
+        )
+
+        val savedItem = Pair(player.inventory.heldItemSlot, player.inventory.getItem(player.inventory.heldItemSlot))
+
+        player.inventory.setItem(savedItem.component1(), item)
+
+        player.stopAllSounds()
+
+        player.sendEntityEffect(EntityEffect.PROTECTED_FROM_DEATH, player)
+
+        player.stopAllSounds()
+
+        tasks.add(Bukkit.getScheduler().runTask(SGPlugin.instance, Runnable {
+            if (!ceremonyStarted && player.isOnline && player.uniqueId in participants) {
+                player.inventory.setItem(savedItem.component1(), savedItem.component2())
+
+                player.playSound(player.location, audio.component1(), audio.component2(), audio.component3())
+            }
+        }))
+    }
+
+    fun taskEnablePVP() = object : BukkitRunnable() {
+        override fun run() {
+            val world = Bukkit.getWorld(worldName)!!
+
+            world.setGameRule(GameRules.PVP, true)
+            world.setGameRule(GameRules.LOCATOR_BAR, true)
+
+            val bar = gradient("Режим боя включён", 0x00C9FF, 0x00E6A8)
+
+            for (uuid in participants) {
+                val player = Bukkit.getPlayer(uuid) ?: continue
+
+                player.sendActionBar(bar)
+
+                playItemEffect(player, ItemStack(Material.IRON_SWORD), Triple(Sound.ITEM_GOAT_HORN_SOUND_0, 0.75f, 1.0f))
+            }
+
+            tasks.add(taskStartBorder().runTaskLater(SGPlugin.instance, SGConfig.timeBetweenPVPandaBorder * 20L))
+        }
+    }
+
+    fun taskStartBorder() = object : BukkitRunnable() {
+        override fun run() {
+            val bar = gradient("Границы начинают сужаться", 0xFF3D3D, 0xFF8C00)
+
+            for (uuid in participants) {
+                val player = Bukkit.getPlayer(uuid) ?: continue
+
+                player.sendActionBar(bar)
+
+                playItemEffect(player, ItemStack(Material.BARRIER), Triple(Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 1.0f))
+            }
+
+            Bukkit.getWorld(worldName)!!.worldBorder.changeSize(SGConfig.borderMinSize, SGConfig.borderShrinkTime * 20L)
+        }
+    }
+
+    fun handleDeath(player: Player) {
+        setSpectator(player)
+
+        diedAt[player.uniqueId] = System.currentTimeMillis()
+
+        check()
+    }
+
+    fun setSpectator(player: Player) {
+        participants.remove(player.uniqueId)
+
+        spectators.add(player.uniqueId)
+
+        player.gameMode = GameMode.SPECTATOR
+    }
+
+    fun removePlayer(player: Player) {
+        participants.remove(player.uniqueId)
+
+        if (!spectators.remove(player.uniqueId)) {
+            leftAtMs[player.uniqueId] = System.currentTimeMillis()
+        }
+
+        check()
+    }
+
+    fun check() {
+        tasks.add(Bukkit.getScheduler().runTask(SGPlugin.instance, Runnable {
+            if (participants.isEmpty()) {
+                if (spectators.isEmpty()) {
+                    finish()
+                } else {
+                    startCeremonyIfPossible()
+                }
+            } else {
+                startCeremonyIfPossible()
+            }
+        }))
+    }
+
+    fun gradient(text: String, start: Int, end: Int): Component {
+        val startColor = TextColor.color(start)
+        val endColor = TextColor.color(end)
+
+        return text.mapIndexed { index, char ->
+            val t = if (text.length <= 1) 0f
+            else index.toFloat() / (text.length - 1)
+
+            Component.text(char.toString())
+                .color(TextColor.lerp(t, startColor, endColor))
+        }.fold(Component.empty()) { acc, component ->
+            acc.append(component)
+        }
+    }
+
+    fun startCeremonyIfPossible() {
+        if (ceremonyStarted) return
+
+        if (participants.size > 1) return
+
+        ceremonyStarted = true
+
+        SGPlugin.instance.logger.info("Начата церемония для $this!")
+
+        finishAllTasks()
+
+        resolvePlaces()
+
+        val world = Bukkit.getWorld(worldName)!!
+
+        val everyone = (participants + spectators).toMutableSet()
+
+        for ((place, spawn) in SGConfig.ceremonySpawns) {
+            val loc = Location(world, spawn.x, spawn.y, spawn.z, spawn.yaw, spawn.pitch)
+
+            everyone.toSet().filter { places[it] == place }.forEach {
+                val player = Bukkit.getPlayer(it) ?: return@forEach
+
+                player.teleport(loc)
+
+                player.gameMode = GameMode.ADVENTURE
+
+                player.isInvulnerable = true
+
+                player.sendMessage(Component.text("Вы на пьедестале! Вы заняли место $place!", NamedTextColor.GREEN))
+
+                everyone.remove(it)
+            }
+        }
+
+        for (uuid in everyone) {
+            val player = Bukkit.getPlayer(uuid) ?: continue
+
+            player.gameMode = GameMode.SPECTATOR
+
+            val spawn = SGConfig.ceremonySpawns.values.random()
+
+            val loc = Location(world, spawn.x, spawn.y, spawn.z, spawn.yaw, spawn.pitch)
+
+            player.teleport(loc)
+
+            player.sendMessage(Component.text("Игра окончена! Ваше место ${places[uuid] ?: originalParticipants.size}",
+                NamedTextColor.GREEN))
+        }
+
+        tasks.add(Bukkit.getScheduler().runTaskLater(SGPlugin.instance, Runnable {finish()}, SGConfig.timeFinishAfterCeremony * 20L))
+    }
+
+    fun resolvePlaces() {
+        endedAtMs = System.currentTimeMillis()
+
+        val total = (endedAtMs - startedAtMs).toDouble()
+
+        places = ResultPlacementResolver.resolve(
+            originalParticipants.map { uUID ->
+                ResultPlacementResolver.Entry(
+                    key = uUID,
+                    score = ((diedAt[uUID] ?: endedAtMs) - startedAtMs) / total,
+                    completionStatus = if (uUID in leftAtMs) CompletionStatus.LEFT else CompletionStatus.FINISHED
+                )
+            }
+        )
+    }
+
+    fun recordResultIfNeeded() {
+        if (GameManager.shutdownFlag || startedAtMs == 0L || resultRecorded) return
+
+        if (!ceremonyStarted) resolvePlaces()
+
+        resultRecorded = true
+
+        val total = (endedAtMs - startedAtMs).toDouble()
+
+        val teamByPlayer = originalParticipants.mapIndexed { index, uUID -> uUID to (index + 1) }.toMap()
+
+        val teamResults = originalParticipants.map { uUID ->
+            val status = if (uUID in leftAtMs) CompletionStatus.LEFT else CompletionStatus.FINISHED
+
+            val place = places[uUID] ?: originalParticipants.size
+
+            val score = ((diedAt[uUID] ?: endedAtMs) - startedAtMs) / total
+
+            TeamResult(
+                teamId = teamByPlayer.getValue(uUID),
+                placement = place,
+                isWinner = status == CompletionStatus.FINISHED && place == 1,
+                score = score,
+                metrics = listOf(Metric.int("sg_kills", (kills[uUID] ?: 0).toLong()), Metric.real("sg_score", score)),
+                completionStatus = status
+            )
+        }
+
+        val playerResults = originalParticipants.map { uUID ->
+            val place = places[uUID] ?: originalParticipants.size
+
+            PlayerResult(
+                playerUuid = uUID,
+                playerName = Bukkit.getPlayer(uUID)?.displayName ?: Bukkit.getOfflinePlayer(uUID).name,
+                teamId = teamByPlayer.getValue(uUID),
+                isWinner = uUID !in leftAtMs && place == 1,
+                joinedAtMs = startedAtMs,
+                leftAtMs = leftAtMs[uUID],
+                metrics = emptyList()
+            )
+        }
+
+        val context = if (MiniGamesAPI.isTournamentEnabled()) {
+            val event = MiniGamesAPI.config.get(ConfigKeys.TOURNAMENT_EVENT_ID).trim()
+
+            val stage = MiniGamesAPI.config.get(ConfigKeys.TOURNAMENT_STAGE).trim()
+
+            if (event.isNotBlank() && stage.isNotBlank()) MatchContext(event, stage) else null
+        } else {
+            null
+        }
+
+        val result = MatchResult(
+            matchId = UUID.randomUUID(),
+            modeKey = "sg",
+            mapKey = "sg",
+            startedAtMs = startedAtMs,
+            endedAtMs = endedAtMs,
+            context = context,
+            teams = teamResults,
+            players = playerResults
+        )
+
+        val ratingKeys = teamByPlayer.map { it.value to "player:${it.key}" }.toMap()
+
+        MiniGamesAPI.recordMatchResult(result, ratingKeys)
+    }
+
+    fun finishAllTasks() {
+        for (task in tasks) {
+            try {
+                task.cancel()
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun finish() {
+        finishAllTasks()
+
+        recordResultIfNeeded()
+
+        GameManager.finish(this)
+    }
+}

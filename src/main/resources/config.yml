@@ -1,0 +1,38 @@
+default:
+  maxPlayers: 4
+  lobbyWorldName: lobby
+  templateWorldName: template
+
+timings:
+  before_pvp: 30
+  between_pvp_and_border: 30
+  border_shrink: 30
+  finish_after_ceremony: 15
+
+ceremony:
+  1:
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    yaw: 0.0
+    pitch: 0.0
+  2:
+    x: 8.0
+    y: 0.0
+    z: 8.0
+    yaw: 0.0
+    pitch: 0.0
+  3:
+    x: -8.0
+    y: 0.0
+    z: -8.0
+    yaw: 0.0
+    pitch: 0.0
+
+border:
+  center:
+    x: 0.0
+    y: 0.0
+    z: 0.0
+  min_size: 128.0
+  max_size: 512.0

@@ -1,0 +1,127 @@
+package ru.joutak.sg.config
+
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import org.bukkit.configuration.ConfigurationSection
+import org.bukkit.configuration.file.YamlConfiguration
+import ru.joutak.sg.SGPlugin
+import ru.joutak.sg.world.SpawnPoint
+import java.io.File
+
+object SGConfig {
+
+    val json = Json {
+        prettyPrint = true
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+    }
+
+    var lobbyWorldName: String = "lobby"
+        private set
+
+    var maxPlayers: Int = 4
+        private set
+
+    var templateWorldName: String = "template"
+        private set
+
+    var spawns = mutableMapOf<String, SpawnPoint>()
+        private set
+
+    var timeBeforePVP = 30
+        private set
+
+    var timeBetweenPVPandaBorder = 30
+        private set
+
+    var borderShrinkTime = 30
+        private set
+
+    var borderCenter = SpawnPoint(0.0, 0.0, 0.0)
+        private set
+
+    var borderMaxSize = 512.0
+        private set
+
+    var borderMinSize = 128.0
+        private set
+
+    val ceremonySpawns = mutableMapOf<Int, SpawnPoint>()
+
+    var timeFinishAfterCeremony = 15
+        private set
+
+    fun load() {
+        val file = File(SGPlugin.instance.dataFolder, "config.yml")
+
+        if (!file.exists()) {
+            SGPlugin.instance.saveResource("config.yml", true)
+        }
+
+        val config = YamlConfiguration.loadConfiguration(file)
+
+        maxPlayers = config.getInt("default.maxPlayers", 4)
+
+        lobbyWorldName = config.getString("default.lobbyWorldName") ?: "lobby"
+
+        templateWorldName = config.getString("default.templateWorldName") ?: "template"
+
+        timeBeforePVP = config.getInt("timings.before_pvp", 30)
+
+        timeBetweenPVPandaBorder = config.getInt("timings.between_pvp_and_border", 30)
+
+        borderShrinkTime = config.getInt("timings.border_shrink", 30)
+
+        timeFinishAfterCeremony = config.getInt("timings.finish_after_ceremony", 15)
+
+        borderCenter = SpawnPoint(
+            config.getDouble("border.center.x", 0.0),
+            config.getDouble("border.center.y", 0.0),
+            config.getDouble("border.center.z", 0.0)
+        )
+
+        borderMinSize = config.getDouble("border.min_size", 128.0)
+
+        borderMaxSize = config.getDouble("border.max_size", 512.0)
+
+        loadSpawns()
+
+        loadCeremonySpawns(config.getConfigurationSection("ceremony"))
+    }
+
+    fun loadSpawns() {
+        val file = File(SGPlugin.instance.dataFolder, "spawns.json")
+
+        if (!file.exists()) {
+            SGPlugin.instance.saveResource("spawns.json", true)
+        }
+
+        spawns = json.decodeFromString<Map<String, SpawnPoint>>(file.readText()).toMutableMap()
+    }
+
+    fun loadCeremonySpawns(config: ConfigurationSection?) {
+        if (config == null) return
+
+        for (id in config.getKeys(false)) {
+            val place = id.toInt()
+
+            val x = config.getDouble("$id.x", 0.0)
+            val y = config.getDouble("$id.y", 0.0)
+            val z = config.getDouble("$id.z", 0.0)
+            val yaw = config.getDouble("$id.yaw", 0.0).toFloat()
+            val pitch = config.getDouble("$id.pitch", 0.0).toFloat()
+
+            ceremonySpawns[place] = SpawnPoint(x, y, z, yaw, pitch)
+        }
+    }
+
+    fun saveSpawns() {
+        val file = File(SGPlugin.instance.dataFolder, "spawns.json")
+
+        if (!file.exists()) {
+            SGPlugin.instance.saveResource("spawns.json", true)
+        }
+
+        file.writeText(json.encodeToString(spawns))
+    }
+}
