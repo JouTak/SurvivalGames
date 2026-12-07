@@ -28,6 +28,7 @@ import ru.joutak.minigames.results.model.ResultPlacementResolver
 import ru.joutak.minigames.results.model.TeamResult
 import ru.joutak.sg.SGPlugin
 import ru.joutak.sg.config.SGConfig
+import ru.joutak.sg.util.LimitedRunnable
 import ru.joutak.sg.world.SpawnPoint
 import java.util.UUID
 
@@ -139,7 +140,12 @@ class Game(val participants: MutableList<UUID>) {
             for (uuid in participants) {
                 val player = Bukkit.getPlayer(uuid) ?: continue
 
-                player.sendActionBar(bar)
+                tasks.add(
+                    LimitedRunnable(
+                        {if (player.isOnline && player.uniqueId in participants) player.sendActionBar(bar)},
+                        3
+                    ).runTaskTimer(SGPlugin.instance, 0L, 20L)
+                )
 
                 playItemEffect(player, ItemStack(Material.IRON_SWORD), Triple(Sound.ITEM_GOAT_HORN_SOUND_0, 0.75f, 1.0f))
             }
@@ -155,7 +161,12 @@ class Game(val participants: MutableList<UUID>) {
             for (uuid in participants) {
                 val player = Bukkit.getPlayer(uuid) ?: continue
 
-                player.sendActionBar(bar)
+                tasks.add(
+                    LimitedRunnable(
+                        {if (player.isOnline && player.uniqueId in participants) player.sendActionBar(bar)},
+                        3
+                    ).runTaskTimer(SGPlugin.instance, 0L, 20L)
+                )
 
                 playItemEffect(player, ItemStack(Material.BARRIER), Triple(Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 1.0f))
             }
