@@ -12,6 +12,12 @@ timings:
   finish_after_ceremony: 15
 
 ceremony:
+  others:
+    x: 0.0
+    y: 0.0
+    z: 0.0
+    yaw: 0.0
+    pitch: 0.0
   podiums:
     1:
       x: 0.0

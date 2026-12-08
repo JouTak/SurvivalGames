@@ -57,6 +57,9 @@ object SGConfig {
     var explosionForce = 8.0f
         private set
 
+    var ceremonyOthersSpawn = SpawnPoint(0.0, 0.0, 0.0)
+        private set
+
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
 
@@ -97,6 +100,14 @@ object SGConfig {
         loadSpawns()
 
         loadCeremonySpawns(config.getConfigurationSection("ceremony.podiums"))
+
+        val x = config.getDouble("ceremony.others.x", 0.0)
+        val y = config.getDouble("ceremony.others.y", 0.0)
+        val z = config.getDouble("ceremony.others.z", 0.0)
+        val yaw = config.getDouble("ceremony.others.yaw", 0.0).toFloat()
+        val pitch = config.getDouble("ceremony.others.pitch", 0.0).toFloat()
+
+        ceremonyOthersSpawn = SpawnPoint(x, y, z, yaw, pitch)
     }
 
     fun loadSpawns() {

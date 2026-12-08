@@ -328,7 +328,7 @@ class Game(val participants: MutableList<UUID>) {
 
             player.gameMode = GameMode.SPECTATOR
 
-            val spawn = SGConfig.ceremonySpawns.values.random()
+            val spawn = SGConfig.ceremonyOthersSpawn
 
             val loc = Location(world, spawn.x, spawn.y, spawn.z, spawn.yaw, spawn.pitch)
 
