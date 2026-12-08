@@ -2,6 +2,7 @@ default:
   maxPlayers: 4
   lobbyWorldName: lobby
   templateWorldName: template
+  explosionForce: 8.0
 
 timings:
   countDownBeforeGame: 10

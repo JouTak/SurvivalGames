@@ -1,5 +1,6 @@
 package ru.joutak.sg.listener
 
+import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.block.Block
 import org.bukkit.block.Container
@@ -13,6 +14,7 @@ import org.bukkit.event.inventory.InventoryOpenEvent
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.java.JavaPlugin
+import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.game.GameManager
 import ru.joutak.sg.loot.LootManager
 
@@ -52,6 +54,21 @@ class ChestListener(plugin: JavaPlugin) : Listener {
         val blocks = getContainerBlocks(inventory.holder, inventory.location?.block)
 
         if (blocks.isEmpty()) return
+
+        if (blocks.any { it.type == Material.TRAPPED_CHEST }) {
+            event.isCancelled = true
+
+            blocks.forEach {
+                it.world.createExplosion(
+                    player.location,
+                    SGConfig.explosionForce,
+                    false,
+                    true
+                )
+            }
+
+            return
+        }
 
         val pool = pools[blocks.first().type.name] ?: return
 

@@ -54,6 +54,9 @@ object SGConfig {
     var countDownBeforeGame = 10
         private set
 
+    var explosionForce = 8.0f
+        private set
+
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
 
@@ -68,6 +71,8 @@ object SGConfig {
         lobbyWorldName = config.getString("default.lobbyWorldName") ?: "lobby"
 
         templateWorldName = config.getString("default.templateWorldName") ?: "template"
+
+        explosionForce = config.getDouble("default.explosionForce", 8.0).toFloat()
 
         timeBeforePVP = config.getInt("timings.before_pvp", 30)
 
