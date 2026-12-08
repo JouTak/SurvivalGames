@@ -96,7 +96,7 @@ object SGConfig {
 
         loadSpawns()
 
-        loadCeremonySpawns(config.getConfigurationSection("ceremony"))
+        loadCeremonySpawns(config.getConfigurationSection("ceremony.podiums"))
     }
 
     fun loadSpawns() {
