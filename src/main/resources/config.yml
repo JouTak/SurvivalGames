@@ -12,6 +12,15 @@ timings:
   finish_after_ceremony: 15
 
 ceremony:
+  constraints:
+    point_one:
+      x: -16.0
+      y: -16.0
+      z: -16.0
+    point_two:
+      x: 16.0
+      y: 16.0
+      z: 16.0
   others:
     x: 0.0
     y: 0.0

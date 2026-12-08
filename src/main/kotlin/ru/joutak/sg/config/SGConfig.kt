@@ -7,6 +7,8 @@ import org.bukkit.configuration.file.YamlConfiguration
 import ru.joutak.sg.SGPlugin
 import ru.joutak.sg.world.SpawnPoint
 import java.io.File
+import kotlin.math.max
+import kotlin.math.min
 
 object SGConfig {
 
@@ -60,6 +62,9 @@ object SGConfig {
     var ceremonyOthersSpawn = SpawnPoint(0.0, 0.0, 0.0)
         private set
 
+    var constraints = Pair(SpawnPoint(-16.0, -16.0, -16.0), SpawnPoint(16.0, 16.0, 16.0))
+        private set
+
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
 
@@ -108,6 +113,18 @@ object SGConfig {
         val pitch = config.getDouble("ceremony.others.pitch", 0.0).toFloat()
 
         ceremonyOthersSpawn = SpawnPoint(x, y, z, yaw, pitch)
+
+        val p1x = config.getDouble("ceremony.constraints.point_one.x", -16.0)
+        val p1y = config.getDouble("ceremony.constraints.point_one.y", -16.0)
+        val p1z = config.getDouble("ceremony.constraints.point_one.z", -16.0)
+        val p2x = config.getDouble("ceremony.constraints.point_two.x", 16.0)
+        val p2y = config.getDouble("ceremony.constraints.point_two.y", 16.0)
+        val p2z = config.getDouble("ceremony.constraints.point_two.z", 16.0)
+
+        constraints = Pair(
+            SpawnPoint(min(p1x, p2x), min(p1y, p2y), min(p1z, p2z)),
+            SpawnPoint(max(p1x, p2x), max(p1y, p2y), max(p1z, p2z))
+        )
     }
 
     fun loadSpawns() {
