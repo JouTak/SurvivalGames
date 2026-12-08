@@ -5,7 +5,6 @@ import io.papermc.paper.datacomponent.item.DeathProtection
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
-import net.kyori.adventure.title.Title
 import org.bukkit.Bukkit
 import org.bukkit.EntityEffect
 import org.bukkit.GameMode
@@ -28,6 +27,7 @@ import ru.joutak.minigames.results.model.ResultPlacementResolver
 import ru.joutak.minigames.results.model.TeamResult
 import ru.joutak.sg.SGPlugin
 import ru.joutak.sg.config.SGConfig
+import ru.joutak.sg.util.Freezer
 import ru.joutak.sg.util.LimitedRunnable
 import ru.joutak.sg.world.SpawnPoint
 import java.util.UUID
@@ -46,6 +46,8 @@ class Game(val participants: MutableList<UUID>) {
 
     var ceremonyStarted = false
 
+    var gameStarted = false
+
     lateinit var places: Map<UUID, Int>
 
     val diedAt = mutableMapOf<UUID, Long>()
@@ -61,9 +63,9 @@ class Game(val participants: MutableList<UUID>) {
     fun start() {
         startedAtMs = System.currentTimeMillis()
 
-        registerTasks()
+        setPlayers()
 
-        spawnPlayers()
+        tasks.add(taskCountdown().runTaskTimer(SGPlugin.instance, 2L, 2L))
 
         SGPlugin.instance.logger.info("Начата игра $this!")
     }
@@ -75,12 +77,15 @@ class Game(val participants: MutableList<UUID>) {
 
         player.isInvulnerable = false
 
-        player.gameMode = GameMode.SURVIVAL
+        player.gameMode = GameMode.ADVENTURE
+
+        player.level = SGConfig.countDownBeforeGame
+        player.exp = 1.0f
 
         player.inventory.clear()
     }
 
-    fun spawnPlayers() {
+    fun setPlayers() {
         val spawns = SGConfig.spawns.values.toSet()
 
         val usedSpawns = mutableSetOf<SpawnPoint>()
@@ -89,6 +94,8 @@ class Game(val participants: MutableList<UUID>) {
             val player = Bukkit.getPlayer(uuid) ?: continue
 
             resetStats(player)
+
+            Freezer.freeze(player)
 
             if (usedSpawns.size == spawns.size) usedSpawns.clear()
 
@@ -100,8 +107,59 @@ class Game(val participants: MutableList<UUID>) {
         }
     }
 
-    fun registerTasks() {
+    fun beginGame() {
+        gameStarted = true
+
+        val bar = gradient("Игра началась", 0xFF758C, 0xFFB199)
+
+        for (uuid in participants) {
+            val player = Bukkit.getPlayer(uuid) ?: continue
+
+            player.gameMode = GameMode.SURVIVAL
+
+            player.level = 0
+
+            player.exp = 0.0f
+
+            tasks.add(
+                LimitedRunnable(
+                    {if (player.isOnline && player.uniqueId in participants) player.sendActionBar(bar)},
+                    3
+                ).runTaskTimer(SGPlugin.instance, 0L, 20L)
+            )
+
+            player.playSound(player.location, Sound.ITEM_GOAT_HORN_SOUND_1, 0.75f, 1.0f)
+
+            Freezer.unfreeze(player)
+        }
+
         tasks.add(taskEnablePVP().runTaskLater(SGPlugin.instance, SGConfig.timeBeforePVP * 20L))
+    }
+
+    fun taskCountdown() = object : BukkitRunnable() {
+        override fun run() {
+            val players = participants.mapNotNull { Bukkit.getPlayer(it) }
+
+            if (players.any { it.level == 1 && it.exp < 0.1f }) {
+                cancel()
+
+                beginGame()
+
+                return
+            }
+
+            for (player in players) {
+                if (player.exp < 0.1f) {
+                    player.level--
+
+                    player.exp = 1.0f
+
+                    player.playSound(player.location, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f)
+                } else {
+                    player.exp -= 0.1f
+                }
+            }
+        }
     }
 
     fun playItemEffect(player: Player, item: ItemStack, audio: Triple<Sound, Float, Float>) {

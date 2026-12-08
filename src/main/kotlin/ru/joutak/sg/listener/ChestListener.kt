@@ -43,7 +43,9 @@ class ChestListener(plugin: JavaPlugin) : Listener {
     fun onOpen(event: InventoryOpenEvent) {
         val player = event.player as? Player ?: return
 
-        GameManager.getGame(player) ?: return
+        val game = GameManager.getGame(player) ?: return
+
+        if (!game.gameStarted) event.isCancelled = true
 
         val inventory = event.inventory
 

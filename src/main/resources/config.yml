@@ -4,6 +4,7 @@ default:
   templateWorldName: template
 
 timings:
+  countDownBeforeGame: 10
   before_pvp: 30
   between_pvp_and_border: 30
   border_shrink: 30

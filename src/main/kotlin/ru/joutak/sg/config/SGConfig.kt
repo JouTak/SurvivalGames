@@ -51,6 +51,9 @@ object SGConfig {
     var timeFinishAfterCeremony = 15
         private set
 
+    var countDownBeforeGame = 10
+        private set
+
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
 
@@ -71,6 +74,8 @@ object SGConfig {
         timeBetweenPVPandaBorder = config.getInt("timings.between_pvp_and_border", 30)
 
         borderShrinkTime = config.getInt("timings.border_shrink", 30)
+
+        countDownBeforeGame = config.getInt("timings.countDownBeforeGame", 10)
 
         timeFinishAfterCeremony = config.getInt("timings.finish_after_ceremony", 15)
 
