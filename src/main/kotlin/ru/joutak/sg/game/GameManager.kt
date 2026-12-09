@@ -135,6 +135,13 @@ object GameManager {
 
         Freezer.unfreeze(player)
 
+        player.activePotionEffects.forEach { player.removePotionEffect(it.type) }
+
+        player.fireTicks = 0
+
+        player.level = 0
+        player.exp = 0.0f
+
         player.teleport(lobby.spawnLocation)
     }
 }

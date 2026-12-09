@@ -82,6 +82,10 @@ class Game(val participants: MutableList<UUID>) {
         player.level = SGConfig.countDownBeforeGame
         player.exp = 1.0f
 
+        player.activePotionEffects.forEach { player.removePotionEffect(it.type) }
+
+        player.fireTicks = 0
+
         player.inventory.clear()
     }
 
