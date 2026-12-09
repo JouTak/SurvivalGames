@@ -34,18 +34,45 @@ ceremony:
       z: 0.0
       yaw: 0.0
       pitch: 0.0
+      constraints:
+        point_one:
+          x: -16.0
+          y: -16.0
+          z: -16.0
+        point_two:
+          x: 16.0
+          y: 16.0
+          z: 16.0
     2:
       x: 8.0
       y: 0.0
       z: 8.0
       yaw: 0.0
       pitch: 0.0
+      constraints:
+        point_one:
+          x: -16.0
+          y: -16.0
+          z: -16.0
+        point_two:
+          x: 16.0
+          y: 16.0
+          z: 16.0
     3:
       x: -8.0
       y: 0.0
       z: -8.0
       yaw: 0.0
       pitch: 0.0
+      constraints:
+        point_one:
+          x: -16.0
+          y: -16.0
+          z: -16.0
+        point_two:
+          x: 16.0
+          y: 16.0
+          z: 16.0
 
 border:
   center:

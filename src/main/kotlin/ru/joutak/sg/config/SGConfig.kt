@@ -62,7 +62,7 @@ object SGConfig {
     var ceremonyOthersSpawn = SpawnPoint(0.0, 0.0, 0.0)
         private set
 
-    var constraints = Pair(SpawnPoint(-16.0, -16.0, -16.0), SpawnPoint(16.0, 16.0, 16.0))
+    var constraints = mutableSetOf<Pair<SpawnPoint, SpawnPoint>>()
         private set
 
     fun load() {
@@ -121,9 +121,11 @@ object SGConfig {
         val p2y = config.getDouble("ceremony.constraints.point_two.y", 16.0)
         val p2z = config.getDouble("ceremony.constraints.point_two.z", 16.0)
 
-        constraints = Pair(
-            SpawnPoint(min(p1x, p2x), min(p1y, p2y), min(p1z, p2z)),
-            SpawnPoint(max(p1x, p2x), max(p1y, p2y), max(p1z, p2z))
+        constraints.add(
+            Pair(
+                SpawnPoint(min(p1x, p2x), min(p1y, p2y), min(p1z, p2z)),
+                SpawnPoint(max(p1x, p2x), max(p1y, p2y), max(p1z, p2z))
+            )
         )
     }
 
@@ -150,6 +152,20 @@ object SGConfig {
             val pitch = config.getDouble("$id.pitch", 0.0).toFloat()
 
             ceremonySpawns[place] = SpawnPoint(x, y, z, yaw, pitch)
+
+            val p1x = config.getDouble("$id.constraints.point_one.x", -16.0)
+            val p1y = config.getDouble("$id.constraints.point_one.y", -16.0)
+            val p1z = config.getDouble("$id.constraints.point_one.z", -16.0)
+            val p2x = config.getDouble("$id.constraints.point_two.x", 16.0)
+            val p2y = config.getDouble("$id.constraints.point_two.y", 16.0)
+            val p2z = config.getDouble("$id.constraints.point_two.z", 16.0)
+
+            constraints.add(
+                Pair(
+                    SpawnPoint(min(p1x, p2x), min(p1y, p2y), min(p1z, p2z)),
+                    SpawnPoint(max(p1x, p2x), max(p1y, p2y), max(p1z, p2z))
+                )
+            )
         }
     }
 

@@ -14,11 +14,11 @@ class ConstraintsListener : Listener {
 
         if (!game.ceremonyStarted) return
 
-        val (left, right) = SGConfig.constraints
-
-        if (left.x <= event.to.x && event.to.x <= right.x &&
-            left.y <= event.to.y && event.to.y <= right.y &&
-            left.z <= event.to.z && event.to.z <= right.z) return
+        if (SGConfig.constraints.any { (left, right) ->
+                left.x <= event.to.x && event.to.x <= right.x &&
+                        left.y <= event.to.y && event.to.y <= right.y &&
+                        left.z <= event.to.z && event.to.z <= right.z
+            }) return
 
         event.isCancelled = true
     }
