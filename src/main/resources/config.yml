@@ -3,6 +3,7 @@ default:
   lobbyWorldName: lobby
   templateWorldName: template
   explosionForce: 8.0
+  timeBeforeTrapExplosion: 3
 
 timings:
   countDownBeforeGame: 10

@@ -65,6 +65,9 @@ object SGConfig {
     var constraints = mutableSetOf<Pair<SpawnPoint, SpawnPoint>>()
         private set
 
+    var timeBeforeTrapExplosion = 3
+        private set
+
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
 
@@ -81,6 +84,8 @@ object SGConfig {
         templateWorldName = config.getString("default.templateWorldName") ?: "template"
 
         explosionForce = config.getDouble("default.explosionForce", 8.0).toFloat()
+
+        timeBeforeTrapExplosion = config.getInt("default.timeBeforeTrapExplosion", 3)
 
         timeBeforePVP = config.getInt("timings.before_pvp", 30)
 
