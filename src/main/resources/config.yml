@@ -9,7 +9,6 @@ timings:
   countDownBeforeGame: 10
   before_pvp: 30
   between_pvp_and_border: 30
-  border_shrink: 30
   finish_after_ceremony: 15
 
 ceremony:
@@ -80,5 +79,14 @@ border:
     x: 0.0
     y: 0.0
     z: 0.0
-  min_size: 128.0
   max_size: 512.0
+  phases:
+    1:
+      final-size: 256.0
+      time: 30
+    2:
+      final-size: 256.0
+      time: 30
+    3:
+      final-size: 128.0
+      time: 30

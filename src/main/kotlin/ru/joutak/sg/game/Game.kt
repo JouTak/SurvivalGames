@@ -58,6 +58,8 @@ class Game(val participants: MutableList<UUID>) {
 
     var resultRecorded = false
 
+    var borderPhasePointer = 0
+
     lateinit var worldName: String
 
     fun start() {
@@ -166,6 +168,18 @@ class Game(val participants: MutableList<UUID>) {
         }
     }
 
+    fun taskDoBorder(): BukkitRunnable = object : BukkitRunnable() {
+        override fun run() {
+            if (borderPhasePointer >= SGConfig.borderPhases.size) return
+
+            val phase = SGConfig.borderPhases[borderPhasePointer++]
+
+            Bukkit.getWorld(worldName)!!.worldBorder.changeSize(phase.component1(), phase.component2() * 20L)
+
+            tasks.add(taskDoBorder().runTaskLater(SGPlugin.instance, phase.component2() * 20L))
+        }
+    }
+
     fun playItemEffect(player: Player, item: ItemStack, audio: Triple<Sound, Float, Float>) {
         item.setData(
             DataComponentTypes.DEATH_PROTECTION, DeathProtection.deathProtection().build()
@@ -233,7 +247,7 @@ class Game(val participants: MutableList<UUID>) {
                 playItemEffect(player, ItemStack(Material.BARRIER), Triple(Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 1.0f))
             }
 
-            Bukkit.getWorld(worldName)!!.worldBorder.changeSize(SGConfig.borderMinSize, SGConfig.borderShrinkTime * 20L)
+            tasks.add(taskDoBorder().runTask(SGPlugin.instance))
         }
     }
 

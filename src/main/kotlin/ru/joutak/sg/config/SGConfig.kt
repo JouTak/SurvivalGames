@@ -36,16 +36,10 @@ object SGConfig {
     var timeBetweenPVPandaBorder = 30
         private set
 
-    var borderShrinkTime = 30
-        private set
-
     var borderCenter = SpawnPoint(0.0, 0.0, 0.0)
         private set
 
     var borderMaxSize = 512.0
-        private set
-
-    var borderMinSize = 128.0
         private set
 
     val ceremonySpawns = mutableMapOf<Int, SpawnPoint>()
@@ -67,6 +61,8 @@ object SGConfig {
 
     var timeBeforeTrapExplosion = 3
         private set
+
+    val borderPhases = mutableListOf<Pair<Double, Int>>()
 
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
@@ -91,8 +87,6 @@ object SGConfig {
 
         timeBetweenPVPandaBorder = config.getInt("timings.between_pvp_and_border", 30)
 
-        borderShrinkTime = config.getInt("timings.border_shrink", 30)
-
         countDownBeforeGame = config.getInt("timings.countDownBeforeGame", 10)
 
         timeFinishAfterCeremony = config.getInt("timings.finish_after_ceremony", 15)
@@ -102,8 +96,6 @@ object SGConfig {
             config.getDouble("border.center.y", 0.0),
             config.getDouble("border.center.z", 0.0)
         )
-
-        borderMinSize = config.getDouble("border.min_size", 128.0)
 
         borderMaxSize = config.getDouble("border.max_size", 512.0)
 
@@ -132,6 +124,8 @@ object SGConfig {
                 SpawnPoint(max(p1x, p2x), max(p1y, p2y), max(p1z, p2z))
             )
         )
+
+        loadBorderPhases(config.getConfigurationSection("border.phases"))
     }
 
     fun loadSpawns() {
@@ -171,6 +165,18 @@ object SGConfig {
                     SpawnPoint(max(p1x, p2x), max(p1y, p2y), max(p1z, p2z))
                 )
             )
+        }
+    }
+
+    fun loadBorderPhases(config: ConfigurationSection?) {
+        if (config == null) return
+
+        for (id in config.getKeys(false)) {
+            val size = config.getDouble("$id.final-size", 128.0)
+
+            val time = config.getInt("$id.time", 30)
+
+            borderPhases.add(Pair(size, time))
         }
     }
 
