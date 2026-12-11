@@ -9,6 +9,8 @@ import ru.joutak.sg.command.SGCommand
 import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.game.GameManager
 import ru.joutak.sg.listener.ChestListener
+import ru.joutak.sg.listener.ConstraintsListener
+import ru.joutak.sg.listener.FreezeListener
 import ru.joutak.sg.listener.PlayerLifeListener
 import ru.joutak.sg.listener.PlayerSessionListener
 import ru.joutak.sg.loot.LootManager
@@ -51,6 +53,8 @@ class SGPlugin : JavaPlugin() {
         Bukkit.getPluginManager().registerEvents(PlayerSessionListener(), instance)
         Bukkit.getPluginManager().registerEvents(PlayerLifeListener(), instance)
         Bukkit.getPluginManager().registerEvents(ChestListener(instance), instance)
+        Bukkit.getPluginManager().registerEvents(FreezeListener(), instance)
+        Bukkit.getPluginManager().registerEvents(ConstraintsListener(), instance)
     }
 
     fun registerCommands() {

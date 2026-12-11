@@ -1,6 +1,9 @@
 package ru.joutak.sg.listener
 
+import org.bukkit.Bukkit
+import org.bukkit.Material
 import org.bukkit.NamespacedKey
+import org.bukkit.Sound
 import org.bukkit.block.Block
 import org.bukkit.block.Container
 import org.bukkit.block.DoubleChest
@@ -13,6 +16,8 @@ import org.bukkit.event.inventory.InventoryOpenEvent
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.java.JavaPlugin
+import ru.joutak.sg.SGPlugin
+import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.game.GameManager
 import ru.joutak.sg.loot.LootManager
 
@@ -43,7 +48,13 @@ class ChestListener(plugin: JavaPlugin) : Listener {
     fun onOpen(event: InventoryOpenEvent) {
         val player = event.player as? Player ?: return
 
-        GameManager.getGame(player) ?: return
+        val game = GameManager.getGame(player) ?: return
+
+        if (!game.gameStarted || player.uniqueId in game.spectators) {
+            event.isCancelled = true
+
+            return
+        }
 
         val inventory = event.inventory
 
@@ -62,6 +73,31 @@ class ChestListener(plugin: JavaPlugin) : Listener {
         if (!LootManager.generate(inventory, pool)) return
 
         blocks.forEach(::markProcessed)
+
+        if (blocks.any { it.type == Material.TRAPPED_CHEST }) {
+            blocks.forEach { it.world.playSound(it.location, Sound.ENTITY_PARROT_IMITATE_CREEPER, 1.0f, 1.0f) }
+
+            val locs = blocks.map { it.location.clone().add(0.5, 1.25, 0.5) }
+
+            game.tasks.add(
+                Bukkit.getScheduler().runTaskLater(
+                    SGPlugin.instance,
+                    Runnable {
+                        inventory.clear()
+
+                        locs.forEach {
+                            it.world.createExplosion(
+                                it,
+                                SGConfig.explosionForce,
+                                false,
+                                true
+                            )
+                        }
+                    },
+                    SGConfig.timeBeforeTrapExplosion * 20L
+                )
+            )
+        }
     }
 
     private fun getContainerBlocks(

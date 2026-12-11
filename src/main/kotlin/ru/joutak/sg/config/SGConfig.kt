@@ -7,6 +7,8 @@ import org.bukkit.configuration.file.YamlConfiguration
 import ru.joutak.sg.SGPlugin
 import ru.joutak.sg.world.SpawnPoint
 import java.io.File
+import kotlin.math.max
+import kotlin.math.min
 
 object SGConfig {
 
@@ -34,22 +36,33 @@ object SGConfig {
     var timeBetweenPVPandaBorder = 30
         private set
 
-    var borderShrinkTime = 30
-        private set
-
     var borderCenter = SpawnPoint(0.0, 0.0, 0.0)
         private set
 
     var borderMaxSize = 512.0
         private set
 
-    var borderMinSize = 128.0
-        private set
-
     val ceremonySpawns = mutableMapOf<Int, SpawnPoint>()
 
     var timeFinishAfterCeremony = 15
         private set
+
+    var countDownBeforeGame = 10
+        private set
+
+    var explosionForce = 8.0f
+        private set
+
+    var ceremonyOthersSpawn = SpawnPoint(0.0, 0.0, 0.0)
+        private set
+
+    var constraints = mutableSetOf<Pair<SpawnPoint, SpawnPoint>>()
+        private set
+
+    var timeBeforeTrapExplosion = 3
+        private set
+
+    val borderPhases = mutableListOf<Pair<Double, Int>>()
 
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
@@ -66,11 +79,15 @@ object SGConfig {
 
         templateWorldName = config.getString("default.templateWorldName") ?: "template"
 
+        explosionForce = config.getDouble("default.explosionForce", 8.0).toFloat()
+
+        timeBeforeTrapExplosion = config.getInt("default.timeBeforeTrapExplosion", 3)
+
         timeBeforePVP = config.getInt("timings.before_pvp", 30)
 
         timeBetweenPVPandaBorder = config.getInt("timings.between_pvp_and_border", 30)
 
-        borderShrinkTime = config.getInt("timings.border_shrink", 30)
+        countDownBeforeGame = config.getInt("timings.countDownBeforeGame", 10)
 
         timeFinishAfterCeremony = config.getInt("timings.finish_after_ceremony", 15)
 
@@ -80,13 +97,35 @@ object SGConfig {
             config.getDouble("border.center.z", 0.0)
         )
 
-        borderMinSize = config.getDouble("border.min_size", 128.0)
-
         borderMaxSize = config.getDouble("border.max_size", 512.0)
 
         loadSpawns()
 
-        loadCeremonySpawns(config.getConfigurationSection("ceremony"))
+        loadCeremonySpawns(config.getConfigurationSection("ceremony.podiums"))
+
+        val x = config.getDouble("ceremony.others.x", 0.0)
+        val y = config.getDouble("ceremony.others.y", 0.0)
+        val z = config.getDouble("ceremony.others.z", 0.0)
+        val yaw = config.getDouble("ceremony.others.yaw", 0.0).toFloat()
+        val pitch = config.getDouble("ceremony.others.pitch", 0.0).toFloat()
+
+        ceremonyOthersSpawn = SpawnPoint(x, y, z, yaw, pitch)
+
+        val p1x = config.getDouble("ceremony.constraints.point_one.x", -16.0)
+        val p1y = config.getDouble("ceremony.constraints.point_one.y", -16.0)
+        val p1z = config.getDouble("ceremony.constraints.point_one.z", -16.0)
+        val p2x = config.getDouble("ceremony.constraints.point_two.x", 16.0)
+        val p2y = config.getDouble("ceremony.constraints.point_two.y", 16.0)
+        val p2z = config.getDouble("ceremony.constraints.point_two.z", 16.0)
+
+        constraints.add(
+            Pair(
+                SpawnPoint(min(p1x, p2x), min(p1y, p2y), min(p1z, p2z)),
+                SpawnPoint(max(p1x, p2x), max(p1y, p2y), max(p1z, p2z))
+            )
+        )
+
+        loadBorderPhases(config.getConfigurationSection("border.phases"))
     }
 
     fun loadSpawns() {
@@ -112,6 +151,32 @@ object SGConfig {
             val pitch = config.getDouble("$id.pitch", 0.0).toFloat()
 
             ceremonySpawns[place] = SpawnPoint(x, y, z, yaw, pitch)
+
+            val p1x = config.getDouble("$id.constraints.point_one.x", -16.0)
+            val p1y = config.getDouble("$id.constraints.point_one.y", -16.0)
+            val p1z = config.getDouble("$id.constraints.point_one.z", -16.0)
+            val p2x = config.getDouble("$id.constraints.point_two.x", 16.0)
+            val p2y = config.getDouble("$id.constraints.point_two.y", 16.0)
+            val p2z = config.getDouble("$id.constraints.point_two.z", 16.0)
+
+            constraints.add(
+                Pair(
+                    SpawnPoint(min(p1x, p2x), min(p1y, p2y), min(p1z, p2z)),
+                    SpawnPoint(max(p1x, p2x), max(p1y, p2y), max(p1z, p2z))
+                )
+            )
+        }
+    }
+
+    fun loadBorderPhases(config: ConfigurationSection?) {
+        if (config == null) return
+
+        for (id in config.getKeys(false)) {
+            val size = config.getDouble("$id.final-size", 128.0)
+
+            val time = config.getInt("$id.time", 30)
+
+            borderPhases.add(Pair(size, time))
         }
     }
 

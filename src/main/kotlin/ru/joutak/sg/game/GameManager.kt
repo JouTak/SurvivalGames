@@ -12,6 +12,7 @@ import ru.joutak.minigames.domain.MatchmakingMode
 import ru.joutak.minigames.managers.MatchmakingManager
 import ru.joutak.sg.SGPlugin
 import ru.joutak.sg.config.SGConfig
+import ru.joutak.sg.util.Freezer
 import ru.joutak.sg.world.WorldManager
 import java.util.UUID
 
@@ -131,6 +132,15 @@ object GameManager {
         player.gameMode = GameMode.ADVENTURE
 
         player.inventory.clear()
+
+        Freezer.unfreeze(player)
+
+        player.activePotionEffects.forEach { player.removePotionEffect(it.type) }
+
+        player.fireTicks = 0
+
+        player.level = 0
+        player.exp = 0.0f
 
         player.teleport(lobby.spawnLocation)
     }
