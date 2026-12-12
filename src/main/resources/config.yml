@@ -10,6 +10,8 @@ timings:
   before_pvp: 30
   between_pvp_and_border: 30
   finish_after_ceremony: 15
+  surfaceTpAfterBorder: 15
+  waitBeforeTp: 4
 
 ceremony:
   constraints:

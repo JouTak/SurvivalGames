@@ -91,6 +91,10 @@ object SGConfig {
 
         timeBeforePVP = config.getInt("timings.before_pvp", 30)
 
+        surfaceTpAfterBorder = config.getInt("timings.surfaceTpAfterBorder", 15)
+
+        waitBeforeTp = config.getInt("timings.waitBeforeTp", 4)
+
         timeBetweenPVPandaBorder = config.getInt("timings.between_pvp_and_border", 30)
 
         countDownBeforeGame = config.getInt("timings.countDownBeforeGame", 10)
