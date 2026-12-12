@@ -14,6 +14,7 @@ import ru.joutak.sg.listener.FreezeListener
 import ru.joutak.sg.listener.PlayerLifeListener
 import ru.joutak.sg.listener.PlayerSessionListener
 import ru.joutak.sg.loot.LootManager
+import ru.joutak.sg.world.SurfaceMapBuilder
 import ru.joutak.sg.world.WorldManager
 
 class SGPlugin : JavaPlugin() {
@@ -37,6 +38,10 @@ class SGPlugin : JavaPlugin() {
         GameManager.load()
 
         LootManager.load(instance)
+
+        SurfaceMapBuilder.load(instance)
+
+        Bukkit.getScheduler().runTask(instance, Runnable { WorldManager.loadSurface() })
 
         Bukkit.getScheduler().runTaskTimer(instance, Runnable {
             val gInstance = MatchmakingManager.pollReady()
@@ -68,5 +73,7 @@ class SGPlugin : JavaPlugin() {
 
     override fun onDisable() {
         GameManager.shutdown()
+
+        SurfaceMapBuilder.unload()
     }
 }

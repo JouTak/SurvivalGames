@@ -13,9 +13,11 @@ import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.Sound
 import org.bukkit.entity.Player
+import org.bukkit.event.player.PlayerTeleportEvent
 import org.bukkit.inventory.ItemStack
 import org.bukkit.scheduler.BukkitRunnable
 import org.bukkit.scheduler.BukkitTask
+import org.bukkit.util.Vector
 import ru.joutak.minigames.MiniGamesAPI
 import ru.joutak.minigames.config.ConfigKeys
 import ru.joutak.minigames.results.model.CompletionStatus
@@ -30,7 +32,10 @@ import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.util.Freezer
 import ru.joutak.sg.util.LimitedRunnable
 import ru.joutak.sg.world.SpawnPoint
+import ru.joutak.sg.world.SurfaceMap
+import ru.joutak.sg.world.SurfaceMapBuilder
 import java.util.UUID
+import kotlin.math.abs
 
 class Game(val participants: MutableList<UUID>) {
 
@@ -170,7 +175,11 @@ class Game(val participants: MutableList<UUID>) {
 
     fun taskDoBorder(): BukkitRunnable = object : BukkitRunnable() {
         override fun run() {
-            if (borderPhasePointer >= SGConfig.borderPhases.size) return
+            if (borderPhasePointer >= SGConfig.borderPhases.size) {
+                tasks.add(taskPrepareTeleport().runTaskLater(SGPlugin.instance, SGConfig.surfaceTpAfterBorder * 20L))
+
+                return
+            }
 
             val phase = SGConfig.borderPhases[borderPhasePointer++]
 
@@ -178,6 +187,143 @@ class Game(val participants: MutableList<UUID>) {
 
             tasks.add(taskDoBorder().runTaskLater(SGPlugin.instance, phase.component2() * 20L))
         }
+    }
+
+    fun taskPrepareTeleport() = object : BukkitRunnable() {
+        override fun run() {
+            val surface = SurfaceMapBuilder[SGConfig.templateWorldName] ?: return
+
+            val bar = gradient("Вы будете телепортированы на поверхность", 0xF7971E, 0xFFD200)
+
+            for (uuid in participants) {
+                val player = Bukkit.getPlayer(uuid) ?: continue
+
+                val loc = player.location
+
+                if (
+                    surface.isOutsideSurface(
+                        loc.blockX,
+                        loc.y,
+                        loc.blockZ,
+                        8.0,
+                        8.0
+                    )
+                ) {
+                    tasks.add(
+                        LimitedRunnable(
+                            {if (!ceremonyStarted && player.isOnline && player.uniqueId in participants) player.sendActionBar(bar)},
+                            3
+                        ).runTaskTimer(SGPlugin.instance, 0L, 20L)
+                    )
+
+                    playItemEffect(player, ItemStack(Material.SKELETON_SKULL), Triple(Sound.BLOCK_ANVIL_FALL, 0.5f, 1.0f))
+
+                    tasks.add(
+                        Bukkit.getScheduler().runTaskLater(
+                            SGPlugin.instance,
+                            Runnable {
+                                if (!ceremonyStarted && player.isOnline && player.uniqueId in participants) {
+                                    teleportToSurface(
+                                        player,
+                                        surface,
+                                        8,
+                                        8,
+                                        8
+                                    )
+                                }
+                            },
+                            SGConfig.waitBeforeTp * 20L
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun teleportToSurface(
+        player: Player,
+        surface: SurfaceMap,
+        radius: Int = 5,
+        below: Int = 3,
+        above: Int = 5
+    ): Boolean {
+        check(Bukkit.isPrimaryThread())
+        require(radius >= 0 && below >= 0 && above >= 0)
+
+        val loc = player.location
+        val world = player.world
+
+        val allowedMaterials = setOf(
+            Material.SHORT_GRASS,
+            Material.TALL_GRASS,
+            Material.FERN,
+            Material.LARGE_FERN
+        )
+
+        val verticalOffsets = (-below..above)
+            .sortedBy { abs(it) }
+
+        for (r in 0..radius) {
+            for (dx in -r..r) {
+                for (dz in -r..r) {
+                    if (maxOf(abs(dx), abs(dz)) != r) continue
+
+                    val x = loc.blockX + dx
+                    val z = loc.blockZ + dz
+
+                    val surfaceY = surface[x, z] ?: continue
+
+                    if (!world.isChunkLoaded(x shr 4, z shr 4)) {
+                        continue
+                    }
+
+                    for (dy in verticalOffsets) {
+                        val y = surfaceY + dy
+
+                        if (y - 1 < world.minHeight) continue
+                        if (y + 1 >= world.maxHeight) continue
+
+                        val ground = world.getBlockAt(x, y - 1, z)
+                        val feet = world.getBlockAt(x, y, z)
+                        val head = world.getBlockAt(x, y + 1, z)
+
+                        if (!ground.type.isOccluding) continue
+                        if (ground.type == Material.MAGMA_BLOCK) continue
+
+                        if (!feet.type.isAir &&
+                            feet.type !in allowedMaterials) continue
+
+                        if (!head.type.isAir &&
+                            head.type !in allowedMaterials) continue
+
+                        val target = Location(
+                            world,
+                            x + 0.5,
+                            y.toDouble(),
+                            z + 0.5,
+                            loc.yaw,
+                            loc.pitch
+                        )
+
+                        if (!world.worldBorder.isInside(target)) continue
+
+                        val success = player.teleport(
+                            target,
+                            PlayerTeleportEvent.TeleportCause.PLUGIN
+                        )
+
+                        if (success) {
+                            player.velocity = Vector()
+                            player.fallDistance = 0f
+                        }
+
+                        return success
+                    }
+                }
+            }
+        }
+
+        return false
     }
 
     fun playItemEffect(player: Player, item: ItemStack, audio: Triple<Sound, Float, Float>) {
@@ -218,7 +364,7 @@ class Game(val participants: MutableList<UUID>) {
 
                 tasks.add(
                     LimitedRunnable(
-                        {if (player.isOnline && player.uniqueId in participants) player.sendActionBar(bar)},
+                        {if (!ceremonyStarted && player.isOnline && player.uniqueId in participants) player.sendActionBar(bar)},
                         3
                     ).runTaskTimer(SGPlugin.instance, 0L, 20L)
                 )
@@ -239,7 +385,7 @@ class Game(val participants: MutableList<UUID>) {
 
                 tasks.add(
                     LimitedRunnable(
-                        {if (player.isOnline && player.uniqueId in participants) player.sendActionBar(bar)},
+                        {if (!ceremonyStarted && player.isOnline && player.uniqueId in participants) player.sendActionBar(bar)},
                         3
                     ).runTaskTimer(SGPlugin.instance, 0L, 20L)
                 )

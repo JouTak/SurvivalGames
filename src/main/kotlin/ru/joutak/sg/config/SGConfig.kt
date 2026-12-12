@@ -64,6 +64,12 @@ object SGConfig {
 
     val borderPhases = mutableListOf<Pair<Double, Int>>()
 
+    var surfaceTpAfterBorder = 15
+        private set
+
+    var waitBeforeTp = 4
+        private set
+
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
 
