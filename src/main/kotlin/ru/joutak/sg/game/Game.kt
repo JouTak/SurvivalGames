@@ -537,7 +537,7 @@ class Game(val participants: MutableList<UUID>) {
 
             val place = places[uUID] ?: originalParticipants.size
 
-            val score = ((diedAt[uUID] ?: endedAtMs) - startedAtMs) / total
+            val score = ((diedAt[uUID] ?: endedAtMs) - startedAtMs) / total * 1000000
 
             TeamResult(
                 teamId = teamByPlayer.getValue(uUID),
