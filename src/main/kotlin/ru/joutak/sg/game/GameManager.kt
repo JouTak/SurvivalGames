@@ -29,11 +29,11 @@ object GameManager {
     }
 
     fun handleQuit(player: Player) {
+        val game = gameByPlayer.remove(player.uniqueId)
+
+        game?.removePlayer(player)
+
         sendToLobby(player)
-
-        val game = gameByPlayer.remove(player.uniqueId) ?: return
-
-        game.removePlayer(player)
     }
 
     fun load() {
