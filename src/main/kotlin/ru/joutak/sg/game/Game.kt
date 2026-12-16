@@ -29,6 +29,7 @@ import ru.joutak.minigames.results.model.ResultPlacementResolver
 import ru.joutak.minigames.results.model.TeamResult
 import ru.joutak.sg.SGPlugin
 import ru.joutak.sg.config.SGConfig
+import ru.joutak.sg.ui.ScoreBoardManager
 import ru.joutak.sg.util.Freezer
 import ru.joutak.sg.util.LimitedRunnable
 import ru.joutak.sg.world.SpawnPoint
@@ -65,6 +66,8 @@ class Game(val participants: MutableList<UUID>) {
     var resultRecorded = false
 
     var borderPhasePointer = 0
+
+    val scoreBoardManager = ScoreBoardManager(this)
 
     lateinit var worldName: String
 
@@ -108,6 +111,8 @@ class Game(val participants: MutableList<UUID>) {
             resetStats(player)
 
             Freezer.freeze(player)
+
+            scoreBoardManager.add(player)
 
             if (usedSpawns.size == spawns.size) usedSpawns.clear()
 
@@ -401,6 +406,8 @@ class Game(val participants: MutableList<UUID>) {
     fun handleDeath(player: Player) {
         setSpectator(player)
 
+        scoreBoardManager.updateAll()
+
         diedAt[player.uniqueId] = System.currentTimeMillis()
 
         check()
@@ -420,6 +427,8 @@ class Game(val participants: MutableList<UUID>) {
         if (!spectators.remove(player.uniqueId)) {
             leftAtMs[player.uniqueId] = System.currentTimeMillis()
         }
+
+        scoreBoardManager.remove(player)
 
         check()
     }
@@ -465,6 +474,8 @@ class Game(val participants: MutableList<UUID>) {
         finishAllTasks()
 
         resolvePlaces()
+
+        scoreBoardManager.removeAll()
 
         val world = Bukkit.getWorld(worldName)!!
 
@@ -602,6 +613,8 @@ class Game(val participants: MutableList<UUID>) {
         finishAllTasks()
 
         recordResultIfNeeded()
+
+        scoreBoardManager.removeAll()
 
         GameManager.finish(this)
     }
