@@ -36,6 +36,7 @@ import ru.joutak.sg.world.SurfaceMap
 import ru.joutak.sg.world.SurfaceMapBuilder
 import java.util.UUID
 import kotlin.math.abs
+import kotlin.math.ceil
 
 class Game(val participants: MutableList<UUID>) {
 
@@ -537,7 +538,7 @@ class Game(val participants: MutableList<UUID>) {
 
             val place = places[uUID] ?: originalParticipants.size
 
-            val score = ((diedAt[uUID] ?: endedAtMs) - startedAtMs) / total * 1000000
+            val score = ceil(((diedAt[uUID] ?: endedAtMs) - startedAtMs) / total * 1000000)
 
             TeamResult(
                 teamId = teamByPlayer.getValue(uUID),
