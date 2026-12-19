@@ -154,6 +154,11 @@ object WorldManager {
         world.setGameRule(GameRules.ADVANCE_TIME, false)
         world.setGameRule(GameRules.ADVANCE_WEATHER, false)
         world.setGameRule(GameRules.IMMEDIATE_RESPAWN, true)
+        world.setGameRule(GameRules.SPAWN_MOBS, false)
+        world.setGameRule(GameRules.SPAWN_MONSTERS, false)
+        world.setGameRule(GameRules.SPAWN_PATROLS, false)
+        world.setGameRule(GameRules.SPAWN_WARDENS, false)
+        world.setGameRule(GameRules.SPAWN_PHANTOMS, false)
 
         val border = world.worldBorder
 
