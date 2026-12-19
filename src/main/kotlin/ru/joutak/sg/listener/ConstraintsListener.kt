@@ -5,6 +5,7 @@ import org.bukkit.GameMode
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerMoveEvent
+import org.bukkit.event.player.PlayerPortalEvent
 import org.bukkit.event.player.PlayerTeleportEvent
 import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.game.GameManager
@@ -33,5 +34,12 @@ class ConstraintsListener : Listener {
         if (event.player.gameMode != GameMode.SPECTATOR || event.cause != PlayerTeleportEvent.TeleportCause.SPECTATE) return
 
         if (Bukkit.getWorld(game.worldName)!! != event.to.world) event.isCancelled = true
+    }
+
+    @EventHandler
+    fun onPortal(event: PlayerPortalEvent) {
+        GameManager.getGame(event.player) ?: return
+
+        event.isCancelled = true
     }
 }
