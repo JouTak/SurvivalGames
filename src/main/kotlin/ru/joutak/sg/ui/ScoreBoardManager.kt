@@ -64,6 +64,54 @@ class ScoreBoardManager(val game: Game) {
                         )
                 )
         )
+
+        if (game.shrinkState.component1() && !game.shrinkState.component3()) {
+            objective.getScore(" ".repeat(12)).score = i--
+
+            val text = if (game.shrinkState.component2()) {
+                Component.text("|", NamedTextColor.GRAY)
+                    .append(
+                        Component.text(" Границы сужаются: ", NamedTextColor.WHITE)
+                            .append(
+                                Component.text(formatTime(game.shrinkSeconds.coerceAtLeast(0)), NamedTextColor.GRAY)
+                            )
+                    )
+            } else {
+                Component.text("|", NamedTextColor.GRAY)
+                    .append(
+                        Component.text(" Границы приостановились: ", NamedTextColor.WHITE)
+                            .append(
+                                Component.text(formatTime(game.shrinkSeconds.coerceAtLeast(0)), NamedTextColor.GRAY)
+                            )
+                    )
+            }
+
+            val remainingShrinkScore = objective.getScore("remainingShrinkScore")
+
+            remainingShrinkScore.score = i--
+
+            remainingShrinkScore.customName(text)
+        }
+    }
+
+    fun formatTime(seconds: Int): String {
+        val minutes = seconds / 60
+
+        val remainder = seconds - minutes * 60
+
+        val minutesText = if (minutes < 10) {
+            "0$minutes"
+        } else {
+            "$minutes"
+        }
+
+        val secondsText = if (remainder < 10) {
+            "0$remainder"
+        } else {
+            "$remainder"
+        }
+
+        return "$minutesText:$secondsText"
     }
 
     fun updateAll() {

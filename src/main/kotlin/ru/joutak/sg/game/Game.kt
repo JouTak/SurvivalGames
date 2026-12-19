@@ -67,6 +67,10 @@ class Game(val participants: MutableList<UUID>) {
 
     var borderPhasePointer = 0
 
+    var shrinkState = Triple(false, false, false)
+
+    var shrinkSeconds = 0
+
     val scoreBoardManager = ScoreBoardManager(this)
 
     lateinit var worldName: String
@@ -184,14 +188,40 @@ class Game(val participants: MutableList<UUID>) {
             if (borderPhasePointer >= SGConfig.borderPhases.size) {
                 tasks.add(taskPrepareTeleport().runTaskLater(SGPlugin.instance, SGConfig.surfaceTpAfterBorder * 20L))
 
+                shrinkState = Triple(true, true, true)
+
+                scoreBoardManager.updateAll()
+
                 return
             }
 
             val phase = SGConfig.borderPhases[borderPhasePointer++]
 
+            shrinkState = Triple(true, phase.component1() != Bukkit.getWorld(worldName)!!.worldBorder.size, false)
+
+            shrinkSeconds = phase.component2()
+
+            scoreBoardManager.updateAll()
+
             Bukkit.getWorld(worldName)!!.worldBorder.changeSize(phase.component1(), phase.component2() * 20L)
 
+            finishAllTasks()
+
             tasks.add(taskDoBorder().runTaskLater(SGPlugin.instance, phase.component2() * 20L))
+
+            tasks.add(taskBorderCountdown().runTaskTimer(SGPlugin.instance, 20L, 20L))
+        }
+    }
+
+    fun taskBorderCountdown() = object : BukkitRunnable() {
+        override fun run() {
+            if (shrinkSeconds-- <= 0) {
+                cancel()
+
+                return
+            }
+
+            scoreBoardManager.updateAll()
         }
     }
 
