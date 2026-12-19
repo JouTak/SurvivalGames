@@ -477,6 +477,8 @@ class Game(val participants: MutableList<UUID>) {
 
         val world = Bukkit.getWorld(worldName)!!
 
+        world.worldBorder.changeSize(59_999_968.0, 0L)
+
         val everyone = (participants + spectators).toMutableSet()
 
         for ((place, spawn) in SGConfig.ceremonySpawns) {
