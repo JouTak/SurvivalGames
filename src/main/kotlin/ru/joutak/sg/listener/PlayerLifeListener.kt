@@ -8,12 +8,15 @@ import org.bukkit.event.Listener
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.player.PlayerRespawnEvent
 import ru.joutak.sg.game.GameManager
+import ru.joutak.sg.world.WorldManager
 
 class PlayerLifeListener : Listener {
 
     @EventHandler
     fun onDeath(event: PlayerDeathEvent) {
         val game = GameManager.getGame(event.player) ?: return
+
+        if (game.startedAtMs == 0L) return
 
         Bukkit.getWorld(game.worldName)!!.strikeLightningEffect(event.player.location)
 
@@ -38,7 +41,11 @@ class PlayerLifeListener : Listener {
     fun onRespawn(event: PlayerRespawnEvent) {
         val game = GameManager.getGame(event.player) ?: return
 
-        val loc = Bukkit.getWorld(game.worldName)!!.spawnLocation
+        val loc = if (game.startedAtMs == 0L) {
+            WorldManager.getLobbyWorld().spawnLocation
+        } else {
+            Bukkit.getWorld(game.worldName)!!.spawnLocation
+        }
 
         event.respawnLocation = loc
     }

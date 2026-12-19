@@ -50,6 +50,7 @@ object WorldManager {
         world.setGameRule(GameRules.SPAWN_PATROLS, false)
         world.setGameRule(GameRules.SPAWN_WARDENS, false)
         world.setGameRule(GameRules.SPAWN_PHANTOMS, false)
+        world.setGameRule(GameRules.IMMEDIATE_RESPAWN, true)
 
         return world
     }
