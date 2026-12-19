@@ -491,6 +491,8 @@ class Game(val participants: MutableList<UUID>) {
 
                 player.isInvulnerable = true
 
+                player.inventory.clear()
+
                 player.sendMessage(Component.text("Вы на пьедестале! Вы заняли место $place!", NamedTextColor.GREEN))
 
                 everyone.remove(it)
