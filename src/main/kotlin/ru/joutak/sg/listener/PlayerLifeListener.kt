@@ -1,5 +1,6 @@
 package ru.joutak.sg.listener
 
+import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import org.bukkit.Bukkit
 import org.bukkit.Sound
 import org.bukkit.event.EventHandler
@@ -29,16 +30,23 @@ class PlayerLifeListener : Listener {
 
             event.player.killer = null
         }
+
+        game.handleDeath(event.player)
     }
 
     @EventHandler
     fun onRespawn(event: PlayerRespawnEvent) {
         val game = GameManager.getGame(event.player) ?: return
 
-        val loc = game.participants.mapNotNull { Bukkit.getPlayer(it)?.location }.randomOrNull() ?: Bukkit.getWorld(game.worldName)!!.spawnLocation
+        val loc = Bukkit.getWorld(game.worldName)!!.spawnLocation
 
         event.respawnLocation = loc
+    }
 
-        game.handleDeath(event.player)
+    @EventHandler
+    fun postRespawn(event: PlayerPostRespawnEvent) {
+        val game = GameManager.getGame(event.player) ?: return
+
+        game.setSpectator(event.player)
     }
 }
