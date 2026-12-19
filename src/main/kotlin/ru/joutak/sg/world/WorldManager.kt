@@ -75,6 +75,8 @@ object WorldManager {
     }
 
     fun loadSurface() {
+        if (SurfaceMapBuilder.isReady(SGConfig.templateWorldName)) return
+
         val worldName = "${SGConfig.templateWorldName}_${count++}"
 
         val source = Bukkit.getServer().levelDirectory
