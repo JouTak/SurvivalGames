@@ -5,6 +5,8 @@ import org.bukkit.GameRules
 import org.bukkit.Location
 import org.bukkit.World
 import org.bukkit.WorldCreator
+import org.bukkit.scheduler.BukkitRunnable
+import ru.joutak.sg.SGPlugin
 import ru.joutak.sg.config.SGConfig
 import ru.joutak.sg.game.Game
 import java.nio.file.FileVisitResult
@@ -21,6 +23,8 @@ object WorldManager {
     val worldNameByGame = mutableMapOf<Game, String>()
 
     val excluded = setOf("data", "poi")
+
+    var surfaceGame: Game? = null
 
     fun getLobbyWorld(): World {
         val file = Bukkit.getServer().levelDirectory
@@ -46,6 +50,7 @@ object WorldManager {
         world.setGameRule(GameRules.SPAWN_PATROLS, false)
         world.setGameRule(GameRules.SPAWN_WARDENS, false)
         world.setGameRule(GameRules.SPAWN_PHANTOMS, false)
+        world.setGameRule(GameRules.IMMEDIATE_RESPAWN, true)
 
         return world
     }
@@ -68,6 +73,60 @@ object WorldManager {
         }
 
         return false
+    }
+
+    fun loadSurface() {
+        if (SurfaceMapBuilder.isReady(SGConfig.templateWorldName)) return
+
+        val worldName = "${SGConfig.templateWorldName}_${count++}"
+
+        val source = Bukkit.getServer().levelDirectory
+            .resolve("dimensions")
+            .resolve("minecraft")
+            .resolve(SGConfig.templateWorldName)
+
+        val target = Bukkit.getServer().levelDirectory
+            .resolve("dimensions")
+            .resolve("minecraft")
+            .resolve(worldName)
+
+        copy(source, target)
+
+        val world = WorldCreator(worldName)
+            .generator(VoidGenerator())
+            .forcedSpawnPosition(Location(null, 0.0, 0.0, 0.0), 0f, 0f)
+            .createWorld()!!
+
+        val lowest = -(SGConfig.borderPhases.last().first / 2).toInt()
+
+        val size = SGConfig.borderPhases.last().first.toInt()
+
+        val game = Game(mutableListOf())
+
+        game.worldName = worldName
+
+        SurfaceMapBuilder.load(
+            SGConfig.templateWorldName,
+            world,
+            lowest,
+            lowest,
+            size,
+            size
+        )
+
+        surfaceGame = game
+
+        worldNameByGame[game] = worldName
+
+        SGPlugin.instance.logger.info("Начато построение поверхности.")
+    }
+
+    fun unloadSurface() {
+        if (surfaceGame != null) {
+            delete(surfaceGame!!)
+
+            surfaceGame = null
+        }
     }
 
     fun generate(game: Game) {
@@ -98,6 +157,11 @@ object WorldManager {
         world.setGameRule(GameRules.ADVANCE_TIME, false)
         world.setGameRule(GameRules.ADVANCE_WEATHER, false)
         world.setGameRule(GameRules.IMMEDIATE_RESPAWN, true)
+        world.setGameRule(GameRules.SPAWN_MOBS, false)
+        world.setGameRule(GameRules.SPAWN_MONSTERS, false)
+        world.setGameRule(GameRules.SPAWN_PATROLS, false)
+        world.setGameRule(GameRules.SPAWN_WARDENS, false)
+        world.setGameRule(GameRules.SPAWN_PHANTOMS, false)
 
         val border = world.worldBorder
 
@@ -109,7 +173,25 @@ object WorldManager {
 
         game.worldName = worldName
 
-        game.start()
+        if (SurfaceMapBuilder.isReady(SGConfig.templateWorldName)) {
+            unloadSurface()
+
+            game.start()
+        } else {
+            SGPlugin.instance.logger.info("Ожидание подготовки поверхности.")
+
+            object : BukkitRunnable() {
+                override fun run() {
+                    if (SurfaceMapBuilder.isReady(SGConfig.templateWorldName)) {
+                        cancel()
+
+                        unloadSurface()
+
+                        game.start()
+                    }
+                }
+            }.runTaskTimer(SGPlugin.instance, 20L, 20L)
+        }
     }
 
     fun delete(game: Game) {
