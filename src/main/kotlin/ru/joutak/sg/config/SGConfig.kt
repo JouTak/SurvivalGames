@@ -70,6 +70,12 @@ object SGConfig {
     var waitBeforeTp = 4
         private set
 
+    var startFinishCountdownAfterTp = 30
+        private set
+
+    var timeUntilFinish = 30
+        private set
+
     fun load() {
         val file = File(SGPlugin.instance.dataFolder, "config.yml")
 
@@ -100,6 +106,10 @@ object SGConfig {
         countDownBeforeGame = config.getInt("timings.countDownBeforeGame", 10)
 
         timeFinishAfterCeremony = config.getInt("timings.finish_after_ceremony", 15)
+
+        startFinishCountdownAfterTp = config.getInt("timings.startFinishCountdownAfterTp", 30)
+
+        timeUntilFinish = config.getInt("timings.timeUntilFinish", 30)
 
         borderCenter = SpawnPoint(
             config.getDouble("border.center.x", 0.0),

@@ -12,6 +12,8 @@ timings:
   finish_after_ceremony: 15
   surfaceTpAfterBorder: 15
   waitBeforeTp: 4
+  startFinishCountdownAfterTp: 30
+  timeUntilFinish: 30
 
 ceremony:
   constraints:

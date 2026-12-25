@@ -92,6 +92,24 @@ class ScoreBoardManager(val game: Game) {
 
             remainingShrinkScore.customName(text)
         }
+
+        if (game.finishTime != -1) {
+            objective.getScore(" ".repeat(14)).score = i--
+
+            val remainingFinishScore = objective.getScore("remainingFinishScore")
+
+            remainingFinishScore.score = i--
+
+            remainingFinishScore.customName(
+                Component.text("|", NamedTextColor.GRAY)
+                    .append(
+                        Component.text(" До конца: ", NamedTextColor.WHITE)
+                            .append(
+                                Component.text(formatTime(game.finishTime.coerceAtLeast(0)), NamedTextColor.GRAY)
+                            )
+                    )
+            )
+        }
     }
 
     fun formatTime(seconds: Int): String {

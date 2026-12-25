@@ -71,6 +71,10 @@ class Game(val participants: MutableList<UUID>) {
 
     var shrinkSeconds = 0
 
+    var finishTime = -1
+
+    var forceFinish = false
+
     val scoreBoardManager = ScoreBoardManager(this)
 
     lateinit var worldName: String
@@ -273,6 +277,49 @@ class Game(val participants: MutableList<UUID>) {
                     )
                 }
             }
+
+            tasks.add(
+                Bukkit.getScheduler().runTaskLater(
+                    SGPlugin.instance,
+                    Runnable {
+                        finishTime = SGConfig.timeUntilFinish
+
+                        val bar = gradient("Время было ограничено", 0xFC466B, 0x3F5EFB)
+
+                        for (uuid in participants) {
+                            val player = Bukkit.getPlayer(uuid) ?: continue
+
+                            tasks.add(
+                                LimitedRunnable(
+                                    {if (!ceremonyStarted && player.isOnline && player.uniqueId in participants) player.sendActionBar(bar)},
+                                    3
+                                ).runTaskTimer(SGPlugin.instance, 0L, 20L)
+                            )
+
+                            playItemEffect(player, ItemStack(Material.CLOCK), Triple(Sound.ENTITY_ENDERMAN_TELEPORT, 0.5f, 1.0f))
+                        }
+
+                        tasks.add(taskFinishCountdown().runTaskTimer(SGPlugin.instance, 20L, 20L))
+                    },
+                    SGConfig.startFinishCountdownAfterTp * 20L
+                )
+            )
+        }
+    }
+
+    fun taskFinishCountdown() = object : BukkitRunnable() {
+        override fun run() {
+            if (finishTime-- <= 0) {
+                cancel()
+
+                forceFinish = true
+
+                startCeremonyIfPossible()
+
+                return
+            }
+
+            scoreBoardManager.updateAll()
         }
     }
 
@@ -493,7 +540,7 @@ class Game(val participants: MutableList<UUID>) {
     fun startCeremonyIfPossible() {
         if (ceremonyStarted) return
 
-        if (participants.size > 1) return
+        if (!forceFinish && participants.size > 1) return
 
         ceremonyStarted = true
 
