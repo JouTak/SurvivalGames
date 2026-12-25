@@ -634,7 +634,7 @@ class Game(val participants: MutableList<UUID>) {
                 teamId = teamByPlayer.getValue(uUID),
                 placement = place,
                 isWinner = status == CompletionStatus.FINISHED && place == 1,
-                score = score,
+                score = place.toDouble(),
                 metrics = listOf(Metric.int("sg_kills", (kills[uUID] ?: 0).toLong()), Metric.real("sg_score", score)),
                 completionStatus = status
             )
