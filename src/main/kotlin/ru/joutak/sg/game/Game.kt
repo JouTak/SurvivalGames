@@ -75,6 +75,8 @@ class Game(val participants: MutableList<UUID>) {
 
     var forceFinish = false
 
+    private var draw = false
+
     val scoreBoardManager = ScoreBoardManager(this)
 
     lateinit var worldName: String
@@ -499,7 +501,7 @@ class Game(val participants: MutableList<UUID>) {
     fun removePlayer(player: Player) {
         participants.remove(player.uniqueId)
 
-        if (!spectators.remove(player.uniqueId)) {
+        if (!spectators.remove(player.uniqueId) && !ceremonyStarted) {
             leftAtMs[player.uniqueId] = System.currentTimeMillis()
         }
 
@@ -543,6 +545,7 @@ class Game(val participants: MutableList<UUID>) {
         if (!forceFinish && participants.size > 1) return
 
         ceremonyStarted = true
+        draw = forceFinish && participants.size > 1
 
         SGPlugin.instance.logger.info("Начата церемония для $this!")
 
@@ -559,6 +562,8 @@ class Game(val participants: MutableList<UUID>) {
         val everyone = (participants + spectators).toMutableSet()
 
         for ((place, spawn) in SGConfig.ceremonySpawns) {
+            if (draw && place == 1) continue
+
             val loc = Location(world, spawn.x, spawn.y, spawn.z, spawn.yaw, spawn.pitch)
 
             everyone.toSet().filter { places[it] == place }.forEach {
@@ -589,23 +594,31 @@ class Game(val participants: MutableList<UUID>) {
 
             player.teleport(loc)
 
-            player.sendMessage(Component.text("Игра окончена! Ваше место ${places[uuid] ?: originalParticipants.size}",
-                NamedTextColor.GREEN))
+            if (draw && places[uuid] == 1) {
+                player.sendMessage(Component.text("Время вышло! Ничья.", NamedTextColor.YELLOW))
+            } else {
+                player.sendMessage(Component.text("Игра окончена! Ваше место ${places[uuid] ?: originalParticipants.size}",
+                    NamedTextColor.GREEN))
+            }
         }
 
         tasks.add(Bukkit.getScheduler().runTaskLater(SGPlugin.instance, Runnable {finish()}, SGConfig.timeFinishAfterCeremony * 20L))
     }
 
+    private fun survivalScore(uuid: UUID): Double {
+        val end = diedAt[uuid] ?: leftAtMs[uuid] ?: endedAtMs
+
+        return (end - startedAtMs).coerceAtLeast(0L).toDouble() / (endedAtMs - startedAtMs).coerceAtLeast(1L)
+    }
+
     fun resolvePlaces() {
         endedAtMs = System.currentTimeMillis()
-
-        val total = (endedAtMs - startedAtMs).toDouble()
 
         places = ResultPlacementResolver.resolve(
             originalParticipants.map { uUID ->
                 ResultPlacementResolver.Entry(
                     key = uUID,
-                    score = ((diedAt[uUID] ?: endedAtMs) - startedAtMs) / total,
+                    score = survivalScore(uUID),
                     completionStatus = if (uUID in leftAtMs) CompletionStatus.LEFT else CompletionStatus.FINISHED
                 )
             }
@@ -619,8 +632,6 @@ class Game(val participants: MutableList<UUID>) {
 
         resultRecorded = true
 
-        val total = (endedAtMs - startedAtMs).toDouble()
-
         val teamByPlayer = originalParticipants.mapIndexed { index, uUID -> uUID to (index + 1) }.toMap()
 
         val teamResults = originalParticipants.map { uUID ->
@@ -628,13 +639,14 @@ class Game(val participants: MutableList<UUID>) {
 
             val place = places[uUID] ?: originalParticipants.size
 
-            val score = ceil(((diedAt[uUID] ?: endedAtMs) - startedAtMs) / total * 1000000)
+            val score = ceil(survivalScore(uUID) * 1000000)
+            val tied = draw && place == 1
 
             TeamResult(
                 teamId = teamByPlayer.getValue(uUID),
-                placement = place,
-                isWinner = status == CompletionStatus.FINISHED && place == 1,
-                score = place.toDouble(),
+                placement = if (tied) null else place,
+                isWinner = !draw && status == CompletionStatus.FINISHED && place == 1,
+                score = if (tied) null else (originalParticipants.size - place + 1).toDouble(),
                 metrics = listOf(Metric.int("sg_kills", (kills[uUID] ?: 0).toLong()), Metric.real("sg_score", score)),
                 completionStatus = status
             )
@@ -647,7 +659,7 @@ class Game(val participants: MutableList<UUID>) {
                 playerUuid = uUID,
                 playerName = Bukkit.getPlayer(uUID)?.displayName ?: Bukkit.getOfflinePlayer(uUID).name,
                 teamId = teamByPlayer.getValue(uUID),
-                isWinner = uUID !in leftAtMs && place == 1,
+                isWinner = !draw && uUID !in leftAtMs && place == 1,
                 joinedAtMs = startedAtMs,
                 leftAtMs = leftAtMs[uUID],
                 metrics = emptyList()
