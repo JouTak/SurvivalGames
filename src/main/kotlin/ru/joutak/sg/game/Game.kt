@@ -71,6 +71,8 @@ class Game(val participants: MutableList<UUID>) {
 
     var shrinkSeconds = 0
 
+    private var borderCountdownTask: BukkitTask? = null
+
     var finishTime = -1
 
     var forceFinish = false
@@ -191,6 +193,8 @@ class Game(val participants: MutableList<UUID>) {
 
     fun taskDoBorder(): BukkitRunnable = object : BukkitRunnable() {
         override fun run() {
+            borderCountdownTask?.cancel()
+
             if (borderPhasePointer >= SGConfig.borderPhases.size) {
                 tasks.add(taskPrepareTeleport().runTaskLater(SGPlugin.instance, SGConfig.surfaceTpAfterBorder * 20L))
 
@@ -211,11 +215,11 @@ class Game(val participants: MutableList<UUID>) {
 
             Bukkit.getWorld(worldName)!!.worldBorder.changeSize(phase.component1(), phase.component2() * 20L)
 
-            finishAllTasks()
-
             tasks.add(taskDoBorder().runTaskLater(SGPlugin.instance, phase.component2() * 20L))
 
-            tasks.add(taskBorderCountdown().runTaskTimer(SGPlugin.instance, 20L, 20L))
+            val countdown = taskBorderCountdown().runTaskTimer(SGPlugin.instance, 20L, 20L)
+            borderCountdownTask = countdown
+            tasks.add(countdown)
         }
     }
 
